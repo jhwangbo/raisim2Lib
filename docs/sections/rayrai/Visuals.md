@@ -156,6 +156,122 @@ articulated links, and deformables. Use `setCustomBounds(localCenter, localRadiu
 programmatically deformed visual needs a tighter or more stable bound than its
 source mesh provides.
 
+### Cluster LOD for large meshes
+
+Automatic mesh LOD uses **a one-pixel cluster target by default** on eligible
+mesh visuals created with `addVisualMesh` or `addVisualCustomMesh`.
+When the perspective camera is close enough for the source level, Rayrai
+selects detail independently in each visible region and rejects clusters
+outside the frustum. When the whole-mesh selector chooses a reduced level,
+Rayrai draws that level. Orthographic cameras use projected cluster error
+without the perspective distance switch.
+
+```cpp
+auto terrain = viewer.addVisualCustomMesh("terrain", meshes, glm::vec4(1.f));
+terrain->prepareClusterLod();  // Optional CPU preparation before rendering
+
+// After rendering the camera
+const auto stats = terrain->clusterLodStats();
+std::cout << stats.triangles << " of " << stats.sourceTriangles << " triangles";
+```
+
+The default target is 1 px divided by the automatic LOD bias. Rayrai caps
+that target at 1/256 of the projected bounding radius to protect small
+silhouettes. Increasing the bias can retain finer detail. An explicit positive
+target bypasses both the bias and the cap. `clusterLodPixelError()` returns
+the configured target before the camera-dependent cap. A pixel target estimates geometric
+error. Shading, alpha testing and silhouettes may change by more than that
+amount.
+
+| Setting | Effect on raster color passes |
+| --- | --- |
+| `setClusterLodPixelError(0.f)` | Disable cluster selection and retain conventional whole-mesh LOD. |
+| `setClusterLodPixelError(1.f)` | Force a 1 px target even when a reduced whole-mesh level is available. |
+| `resetClusterLodPixelError()` | Clear the explicit setting and follow automatic LOD again. |
+| `setAutomaticMeshLodEnabled(false)` | Disable automatic clusters and whole-mesh levels. Explicit cluster targets still apply. |
+
+Passing `false` as the final argument to `addVisualCustomMesh` also disables
+automatic LOD. To use only clusters and skip generating a whole-mesh chain,
+pass `false` and set an explicit positive pixel target.
+
+![Automatic mesh detail on the robot dog](../../../rsc/docs/image/rayrai/showcase/139_cluster_robot.png)
+
+In 40 standard views at 896 × 896, the default submitted an average of 61,649
+of the robot's 173,656 triangles. Conventional LOD retained source detail in
+these views. The benchmark used `--compare-lod --motion --prebuild --y-up`.
+The [Robot dog](https://sketchfab.com/3d-models/robot-dog-4bcea11f2e394c2aac635ba752030a61)
+by [anima_illustration](https://sketchfab.com/anima_illustration) is licensed
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The showcase
+adaptation adjusts transforms, winding, normals, colors and metallic finishes.
+
+![The canyon with a one-pixel cluster LOD target](../../../rsc/docs/image/rayrai/showcase/137_mesh_cluster_lod.png)
+
+At the midpoint of `rayrai_mesh_cluster_lod_benchmark`, 33 full-detail clusters
+and 131 coarser clusters submit 167,936 of the canyon's 524,288 triangles.
+`leafClusters`, `coarseClusters` and `culledNodes` report the two cluster counts
+and the number of rejected subtrees for the latest opaque color render.
+The triangle counters cover eligible parts of the visual. They are zero when
+a reduced whole-mesh level is used. Rayrai can submit an
+eligible part at source detail when the selection saves less than 12% of its
+triangles. This draw contributes triangles without adding cluster counts.
+
+#### Foliage
+
+![A wind-animated tree with a one-pixel cluster LOD target](../../../rsc/docs/image/rayrai/showcase/138_cluster_foliage.png)
+
+Set up the foliage material and wind as usual before preparing the hierarchy.
+Masked, hashed and foliage materials use a separate hierarchy that keeps
+disconnected leaves together where possible. Simplification checks projected
+area along three axes and restores pieces with excessive coverage loss.
+Thin cards and needles can stay at full detail even at a distance. Wind expands
+culling bounds and limits simplification. Shadows use full source geometry for
+clustered meshes and follow the wind.
+
+In mixed visuals, eligible opaque and cutout parts can use clusters while
+blended parts keep their sorted draw path. Keep true translucency blended.
+Use alpha masks for textures intended to cut holes in opaque leaves.
+Repeated trees combine [instanced cluster selection](#per-instance-mesh-clusters) with foliage LOD and impostors.
+The directional foliage baker includes the transformed bounds of each tree
+when framing its captures, including offset, rotated and mirrored meshes.
+
+#### Preparation and limits
+
+- Rayrai subdivides eligible indexed triangle meshes with more than 256
+  triangles per part. For visuals with multiple parts, Rayrai tests each
+  eligible part against the camera frustum before setting up its material.
+  Parts with 256 triangles or fewer count as single leaves and retain all
+  their triangles when visible. Wind expands the visibility bounds.
+  Material overlays, custom depth or stencil state, additional material
+  passes, billboards, vertex displacement and borrowed index ranges can
+  prevent clustering. The color pass and its depth prepass share the
+  selection. Temporal rejection uses it for eligible rigid geometry.
+  Sensor depth, segmentation and ray tracing keep their own geometry paths.
+- On desktop, Rayrai caches hierarchies for static imported parts with at
+  least 4,096 triangles in the `clusters` subdirectory of the mesh
+  preprocessing cache. Set `RAYRAI_MESH_PREPROCESS_CACHE_DIR` to change
+  the cache root. The key includes vertex and index data, vertex and index
+  counts, the solid or foliage policy, and the format and simplifier versions.
+  Missing or invalid entries are rebuilt. Smaller parts, custom meshes and
+  edited geometry skip this disk cache.
+- `visual->prepareClusterLod()` prepares eligible parts with the visual's material
+  overrides and returns their count. `mesh->prepareClusterLod()` uses the
+  mesh's own material. Both require exclusive access and no GL context.
+  Call this during loading to avoid the synchronous cache read or build
+  and write on the first eligible draw. Vertex and index updates invalidate it. Edited meshes skip
+  implicit cluster builds to avoid rebuilding every frame. After editing, set
+  a positive target to use clusters explicitly. Stale whole-mesh levels are
+  ignored. After CPU-side edits, turn automatic LOD off and back on to rebuild
+  those levels. A GPU-only vertex upload needs matching CPU geometry before
+  new levels can be built.
+- The CPU selects clusters and orders them front to back. A sideways camera
+  move can reuse a selection if the entire part stays in view and the
+  viewport, error target, wind bounds, linear transform and clip-space
+  depth scale are unchanged. The GPU reuses the original vertex buffer and
+  lazily allocates an index buffer per hierarchy. Solid and foliage draws
+  of a shared mesh can require both hierarchies. The buffers stay resident
+  when clustering is disabled. Use `mesh->gpuGeometryBytes()` to measure
+  geometry memory. All geometry must fit in memory.
+
 ### Bulk instances and instanced LOD
 
 `InstancedVisuals::addInstances` appends a span of `InstanceSpec` records
@@ -212,6 +328,114 @@ state, `RayraiWindow::pendingAsyncMeshLoadCount()` includes these jobs, and
 every `update()`, external-camera render, or `pollAsyncMeshLoads` call
 advances them. `InstancedVisuals::pollAsyncMeshPreparation(deadline)` uploads
 until a `std::chrono::steady_clock` deadline passes.
+
+#### Per-instance mesh clusters
+
+The default settings in `rayrai_forest` select visible regions of trees
+and rocks for each instance. Dense grass uses the prepared LOD chain
+per plant and keeps the GPU visibility filter. Rebuild the viewer and
+Rayrai together when upgrading an existing build.
+
+![Instanced trees and rocks in the forest example](../../../rsc/docs/image/rayrai/showcase/140_instanced_forest.png)
+
+Instances share the mesh hierarchy and vertex buffer. The CPU selects
+visible regions for each transform and includes wind motion in the bounds.
+On source meshes the automatic one-pixel target is capped at 1/256 of the
+projected radius. Instances without grass or foliage wind settings also
+have a 0.25 px cap to preserve close surface detail. On reduced levels
+selected by the individual foliage LOD path,
+Rayrai culls offscreen index ranges without simplifying the mesh again.
+Compatible ranges share draw calls. GPUs with multi-draw indirect and base
+instance support can submit many ranges in one call.
+
+```cpp
+pines->prepareClusterLod();          // Optional, after loading with exclusive mesh access
+pines->setClusterLodPixelError(0.f); // Keep whole-mesh LOD only
+pines->resetClusterLodPixelError();  // Restore the automatic policy
+```
+
+The default threshold is 4,096 triangles per part. With 256 or more
+authored instances it rises to 16,384 triangles. An explicit positive
+target accepts parts above 256 triangles and bypasses the automatic
+error cap. The batch still selects its whole-mesh level first. Disabling
+automatic mesh LOD also disables the default cluster policy. A positive
+override can still select clusters on source geometry.
+
+For foliage in a perspective view, the default also adjusts which
+prepared levels the renderer can use. The candidate count includes the
+instance cap and stride. These adjustments require automatic mesh LOD
+and a compatible foliage chain. Use `setClusterLodPixelError(0.f)` to
+disable them together with cluster selection.
+
+**Dense plants.** Rayrai can choose a prepared mesh for each plant in
+eligible single-part batches with 128 to 16,383 source triangles and at
+least 1,024 candidates. Distance changes the thresholds continuously,
+including when the batch would otherwise switch to a coarser level.
+The renderer computes thresholds once per level and selects the
+eligible mesh with the fewest triangles for each plant.
+
+| Projected batch scale | Maximum projected error | Area budget |
+| --- | --- | --- |
+| Camera inside the batch bounds | 0.25 px | 112 |
+| Conservative projected radius at most 40 px | 0.40 px | 264 |
+
+The interpolation weight is the ratio of 40 px to the conservative
+projected radius, clamped to the range from 0 to 1. For a plant of
+diameter `d` pixels, the estimated error must fit both the pixel limit
+and `area budget / (d × d)`. The first prepared level gradually switches
+from the area test to an independent 0.25 px limit as the weight
+approaches 1. Tighter user settings still apply.
+
+The minimum relative error estimate is 0.2%. Rayrai considers levels
+with a measured error up to 1%. Levels 4 through 6 may reach 2% if
+they have fewer triangles than level 3. If no measurement qualifies,
+the batch mesh stays in use. If measured levels exceed the screen
+budget, the plant can return to source detail. Projected wind over half
+a pixel prevents selecting fewer triangles than the batch mesh.
+
+**Sparse plants.** For up to 16 candidates, the initial automatic
+color budget is the source triangle count times the candidate count
+divided by 134,217,728, clamped to 0.04–1 px. For sources of at least
+16,384 triangles that support individual part selection, Rayrai uses
+each visible part’s projected diameter. A single plant uses the initial budget regardless of
+diameter. For individual parts the multiplier is the diameter divided by 112 px, clamped to
+0.4–2.5. This helps distant branches keep their shape even when a
+nearby plant is off screen. The adjusted budget cannot exceed 1 px or
+drop by more than 0.1 px from the initial value. The limit blends back
+toward the requested budget as the count increases from 16 to 32.
+A few detailed trees can take longer to draw than with conventional LOD.
+
+**Large foliage meshes.** For batches with at least 16,384 source
+triangles and corresponding parts at each level, a part reduced to 1%
+of its original triangle count or less can lose needles even with small
+measured errors. For positive errors up to 1%, Rayrai applies the cluster
+pixel target to such levels, relaxing the extra limit with the cost of
+the nearest finer level. Repeated levels are skipped when estimating
+that cost.
+
+An explicit positive `setFoliageMeshLodPixelError()` setting or a valid
+`RAYRAI_FOLIAGE_LOD_PIXEL_ERROR` overrides the automatic sparse and
+large-mesh adjustments. The separate shadow and sensor policies remain
+in effect. Authored capture geometry keeps its own selection path.
+
+When `opaqueDepthPrepass` is enabled, a compatible foliage batch with
+at least 1,024 candidate instances and 1,024 source triangles can
+trigger the prepass even in a scene with few solid draws. This applies
+to both whole-mesh LOD and clustered rendering and respects custom
+depth and stencil states.
+
+Large ordinary batches with 4,096 or more candidates after stride keep
+their existing GPU culling path. Edited geometry, borrowed mesh ranges,
+transparent batches and impostors keep their existing draw paths. Shadow
+and sensor passes retain their own policies.
+
+`prepareClusterLod()` returns the number of eligible source parts prepared.
+After a color draw, `clusterLodStats().sourceTriangles` and `.triangles`
+count the geometry tested and selected across instances, including reduced
+foliage levels. Both counters exclude parts outside the cluster selector,
+including plants that only switch between prepared meshes. The
+`rayrai_instanced_forest_benchmark` executable also measures primitives
+generated across a complete frame.
 
 ### Meshes prepared off the render thread
 

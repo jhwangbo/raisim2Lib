@@ -79,6 +79,11 @@ and merges compatible foliage draws in color and shadow passes. Materials
 requiring special ordering or unsupported state retain the fallback paths.
 These optimizations require no application-side batch collector.
 
+For default coverage, distance and triangle-count limits on prepared
+plant meshes, see [Instanced visuals](Visuals.md). To compare with
+conventional LOD, set `setClusterLodPixelError(0.f)` on a batch.
+Call `resetClusterLodPixelError()` to restore automatic selection.
+
 Foliage occlusion uses conservative depth tests with wind-expanded bounds and
 alpha-aware coverage. Each camera summarizes its depth prepass in tiles holding
 the farthest depth of all their samples, and an instance is skipped only when
@@ -91,7 +96,15 @@ culled in two phases: it first tests and draws the instances the camera's last
 colour pass kept, summarizes the depth again, and then tests the others against
 it, so foliage hidden behind nearer foliage stays out of the prepass as well.
 Instanced visuals that are not tested, such as rocks, draw first in the
-prepass so their depth counts in both phases. Where the prepass draws opaque
+prepass so their depth counts in both phases. For a group with ordinary depth
+and stencil state, the GPU can start on a large plant batch while the CPU
+prepares the other batches. This requires GPU filtering, at least 8,192
+instances of a mesh with at least 1,024 source triangles, and another batch
+with at least 2,048 instances, after applying the configured caps and strides.
+The renderer estimates work from the product of instance and triangle counts.
+Only depth submission changes. Colour draws keep their original order.
+
+Where the prepass draws opaque
 foliage with the depth-only fragment stage (see below) and the GPU supports
 `GL_ARB_shader_draw_parameters`, that stage also records which instances
 have a fragment passing the depth test, counting fragments that tie the stored
@@ -112,7 +125,11 @@ prepass, which shades no hidden fragments. Both give the same image, but which
 is faster depends on the GPU and the scene: a dense grass field ran faster with
 the prepass on an RTX 5070, a city with the colour pass. The renderer times both
 for each camera with GPU timestamps over ten alternating renders, keeps the
-faster one, and measures again after 600 renders of that camera. In the
+faster one, and measures again after 600 renders of that camera. A recheck
+starts with the previous winner. It can finish after two pairs if even the
+fastest sample of the alternative took over 20% and over 0.5 ms longer than
+the slowest sample of the previous winner. Close results and changes of
+winner still use all five pairs. In the
 prepass, such foliage draws with a depth-only fragment stage: its alpha cannot
 change the coverage, so the albedo fetch is skipped and the GPU tests depth
 before any fragment work. Without alpha-to-coverage (single-sample cameras,
