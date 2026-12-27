@@ -95,6 +95,14 @@ class ExampleGalleryTest(unittest.TestCase):
         self.assertEqual(set(categories["deformable"]["examples"]), expected)
         self.assertIn("rayrai/rayrai_deformable_terrain", categories["terrain"]["examples"])
 
+    def test_tracing_examples_are_in_gallery_and_sidebar(self):
+        tracing = next(c for c in self.gallery["categories"] if c["id"] == "tracing")
+        self.assertEqual(tracing["title"], "Tracing")
+        sidebar = SIDEBAR.read_text(encoding="utf-8")
+        for name in ("rayrai_path_tracing", "rayrai_nested_glass", "rayrai_flat_white"):
+            self.assertIn("rayrai/" + name, tracing["examples"])
+            self.assertIn(f"/sections/examples/rayrai/{name}.md", sidebar)
+
     def test_console_examples_are_listed(self):
         self.assertEqual(sorted(set(self.gallery["console"]) - set(self.listed)), [])
 

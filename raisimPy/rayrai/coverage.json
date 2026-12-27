@@ -95,6 +95,14 @@
   },
   {
     "class": "OpenGLMesh",
+    "name": "prepareClusterLod",
+    "kind": "CXXMethod",
+    "signature": "bool () const",
+    "status": "generated",
+    "requires": "cluster_lod"
+  },
+  {
+    "class": "OpenGLMesh",
     "name": "vertices",
     "kind": "FieldDecl",
     "signature": "std::vector<Vertex>",
@@ -1005,6 +1013,46 @@
     "kind": "FieldDecl",
     "signature": "glm::vec<4, float>",
     "status": "generated"
+  },
+  {
+    "class": "OpenGLMesh::ClusterLodStats",
+    "name": "sourceTriangles",
+    "kind": "FieldDecl",
+    "signature": "unsigned long",
+    "status": "generated",
+    "requires": "cluster_lod"
+  },
+  {
+    "class": "OpenGLMesh::ClusterLodStats",
+    "name": "triangles",
+    "kind": "FieldDecl",
+    "signature": "unsigned long",
+    "status": "generated",
+    "requires": "cluster_lod"
+  },
+  {
+    "class": "OpenGLMesh::ClusterLodStats",
+    "name": "leafClusters",
+    "kind": "FieldDecl",
+    "signature": "unsigned long",
+    "status": "generated",
+    "requires": "cluster_lod"
+  },
+  {
+    "class": "OpenGLMesh::ClusterLodStats",
+    "name": "coarseClusters",
+    "kind": "FieldDecl",
+    "signature": "unsigned long",
+    "status": "generated",
+    "requires": "cluster_lod"
+  },
+  {
+    "class": "OpenGLMesh::ClusterLodStats",
+    "name": "culledNodes",
+    "kind": "FieldDecl",
+    "signature": "unsigned long",
+    "status": "generated",
+    "requires": "cluster_lod"
   },
   {
     "class": "OpenGLMesh::GeometryDiagnostics",
@@ -4686,6 +4734,46 @@
     "kind": "CXXMethod",
     "signature": "void (bool)",
     "status": "generated"
+  },
+  {
+    "class": "raisin::InstancedVisuals",
+    "name": "setClusterLodPixelError",
+    "kind": "CXXMethod",
+    "signature": "void (float)",
+    "status": "generated",
+    "requires": "cluster_lod"
+  },
+  {
+    "class": "raisin::InstancedVisuals",
+    "name": "resetClusterLodPixelError",
+    "kind": "CXXMethod",
+    "signature": "void ()",
+    "status": "generated",
+    "requires": "cluster_lod"
+  },
+  {
+    "class": "raisin::InstancedVisuals",
+    "name": "clusterLodPixelError",
+    "kind": "CXXMethod",
+    "signature": "float () const",
+    "status": "generated",
+    "requires": "cluster_lod"
+  },
+  {
+    "class": "raisin::InstancedVisuals",
+    "name": "prepareClusterLod",
+    "kind": "CXXMethod",
+    "signature": "unsigned long () const",
+    "status": "generated",
+    "requires": "cluster_lod"
+  },
+  {
+    "class": "raisin::InstancedVisuals",
+    "name": "clusterLodStats",
+    "kind": "CXXMethod",
+    "signature": "OpenGLMesh::ClusterLodStats () const",
+    "status": "generated",
+    "requires": "cluster_lod"
   },
   {
     "class": "raisin::InstancedVisuals",
@@ -13818,6 +13906,14 @@
   },
   {
     "class": "raisin::RenderQualitySettings",
+    "name": "cameraIrradianceSecondBounce",
+    "kind": "FieldDecl",
+    "signature": "bool",
+    "status": "manual",
+    "requires": "cinematic"
+  },
+  {
+    "class": "raisin::RenderQualitySettings",
     "name": "runtimeIrradianceEnabled",
     "kind": "FieldDecl",
     "signature": "bool",
@@ -15691,6 +15787,46 @@
     "kind": "CXXMethod",
     "signature": "void (bool)",
     "status": "generated"
+  },
+  {
+    "class": "raisin::Visuals",
+    "name": "setClusterLodPixelError",
+    "kind": "CXXMethod",
+    "signature": "void (float)",
+    "status": "generated",
+    "requires": "cluster_lod"
+  },
+  {
+    "class": "raisin::Visuals",
+    "name": "resetClusterLodPixelError",
+    "kind": "CXXMethod",
+    "signature": "void ()",
+    "status": "generated",
+    "requires": "cluster_lod"
+  },
+  {
+    "class": "raisin::Visuals",
+    "name": "prepareClusterLod",
+    "kind": "CXXMethod",
+    "signature": "unsigned long () const",
+    "status": "generated",
+    "requires": "cluster_lod"
+  },
+  {
+    "class": "raisin::Visuals",
+    "name": "clusterLodPixelError",
+    "kind": "CXXMethod",
+    "signature": "float () const",
+    "status": "generated",
+    "requires": "cluster_lod"
+  },
+  {
+    "class": "raisin::Visuals",
+    "name": "clusterLodStats",
+    "kind": "CXXMethod",
+    "signature": "OpenGLMesh::ClusterLodStats () const",
+    "status": "generated",
+    "requires": "cluster_lod"
   },
   {
     "class": "raisin::Visuals",

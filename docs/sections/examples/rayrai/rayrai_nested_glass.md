@@ -21,8 +21,8 @@ need several crossings before the path reaches a light.
 
 ## Run on desktop
 
-Use a Vulkan-enabled SDK and a GPU with Vulkan ray queries. From a configured
-`raisim2Lib` checkout, build and run the example.
+The desktop example starts with geometry refraction and selects a supported
+backend automatically. From a configured `raisim2Lib` checkout, build and run it.
 
 ```bash
 cmake --build build-examples --target rayrai_nested_glass -j12
@@ -31,6 +31,7 @@ cmake --build build-examples --target rayrai_nested_glass -j12
 
 On Windows, build with `--config Release` and run `build-examples\bin\rayrai_nested_glass.exe`.
 
-Pass `--raster` to start with tracing off.
+Pass `--path-tracing` to trace the full scene with a Vulkan-enabled SDK and a GPU
+that supports Vulkan ray queries. Pass `--raster` to start with tracing off.
 
 See [Lighting](../../rayrai/Lighting.md#vulkan-path-tracing) for the render settings and [Capture](../../rayrai/Capture.md#capturing-an-example) for saving a frame.

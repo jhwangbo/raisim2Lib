@@ -10,14 +10,28 @@
 
 namespace {
 using namespace raisin;
-void run(ExampleApp& app, bool raster) {
+enum class Mode { Geometry, PathTracing, Raster };
+
+void run(ExampleApp& app, Mode mode) {
   raisim::World world;
   RayraiWindow viewer(world, 1280, 800, RayraiWindow::ThreadingMode::SingleThread);
   auto q = RenderQualitySettings::preset(RenderQualityPreset::High);
-  q.pathTracingEnabled = !raster;
-  q.pathTracingSamples = path_example::samplesPerFrame(app);
-  q.pathTracingMaxSamples = 4096;
-  q.pathTracingMaxBounces = 12;
+  if (mode != Mode::Geometry) {
+    q.pathTracingEnabled = mode == Mode::PathTracing;
+    q.pathTracingSamples = path_example::samplesPerFrame(app);
+    q.pathTracingMaxSamples = 4096;
+    q.pathTracingMaxBounces = 12;
+  } else {
+    q.highFidelityPbr = true;
+    q.geometryRefraction = true;
+    q.screenSpaceRefraction = true;
+    q.geometryRefractionSamples = 10;
+    q.geometryRefractionMaxBounces = 10;
+    q.geometryRefractionMaxSamples = 65536;
+    q.viewerMsaaSamples = 1;
+    q.temporalAaEnabled = false;
+    q.fxaaEnabled = true;
+  }
   q.autoExposureEnabled = false;
   q.screenSpaceAoEnabled = false;
   q.reflectiveGround = false;
@@ -121,7 +135,24 @@ void run(ExampleApp& app, bool raster) {
     app.beginFrame();
     path_example::render(app, viewer);
     path_example::beginPanel("Nested glass");
-    if (path_example::controls(viewer, q)) viewer.setPathTracingSettings(q);
+    if (mode != Mode::Geometry) {
+      if (path_example::controls(viewer, q)) viewer.setPathTracingSettings(q);
+    } else {
+      bool changed = ImGui::Checkbox("Geometry tracing", &q.geometryRefraction);
+      int backend = int(q.geometryRefractionBackend);
+      if (ImGui::Combo("Tracing backend", &backend, "Automatic\0Portable OpenGL\0Vulkan ray query (required)\0")) {
+        q.geometryRefractionBackend = GeometryRefractionBackend(backend);
+        changed = true;
+      }
+      changed |= ImGui::SliderInt("Paths / frame", &q.geometryRefractionSamples, 1, 32);
+      changed |= ImGui::SliderInt("Max bounces", &q.geometryRefractionMaxBounces, 1, 128);
+      changed |= ImGui::Checkbox("Low-discrepancy samples (experimental)", &q.geometryRefractionLowDiscrepancy);
+      changed |= ImGui::Checkbox("Adaptive samples (experimental)", &q.geometryRefractionAdaptive);
+      if (changed) viewer.setRenderQualitySettings(q);
+      const auto d = viewer.geometryRefractionDiagnostics();
+      ImGui::TextWrapped("%s", d.backendStatus.c_str());
+      ImGui::Text("%s: %d samples | %zu triangles", q.geometryRefractionAdaptive ? "Scheduled budget" : "Accumulated", d.accumulatedSamples, d.triangles);
+    }
     if (const auto* focus = viewer.getTargetVisual())
       ImGui::Text("Orbiting: %s", focus->getName().c_str());
     else
@@ -134,16 +165,24 @@ void run(ExampleApp& app, bool raster) {
 }
 }  // namespace
 int main(int argc, char** argv) {
-  const bool raster = argc == 2 && std::string(argv[1]) == "--raster";
-  if (argc > 1 && !raster) {
-    std::cerr << "Usage: rayrai_nested_glass [--raster]\n";
+#ifdef __EMSCRIPTEN__
+  Mode mode = Mode::PathTracing;
+#else
+  Mode mode = Mode::Geometry;
+#endif
+  if (argc == 2 && std::string(argv[1]) == "--path-tracing") {
+    mode = Mode::PathTracing;
+  } else if (argc == 2 && std::string(argv[1]) == "--raster") {
+    mode = Mode::Raster;
+  } else if (argc > 1) {
+    std::cerr << "Usage: rayrai_nested_glass [--path-tracing|--raster]\n";
     return 2;
   }
   ExampleApp app;
   if (!app.init("Rayrai nested glass", 1280, 800)) return 1;
   SDL_GL_SetSwapInterval(0);
   try {
-    run(app, raster);
+    run(app, mode);
   } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';
     app.shutdown();

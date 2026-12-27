@@ -11,6 +11,12 @@ tree crowns) fall onto the same heightmap that places the plants. Ground cover
 is visual-only. Trees and rocks collide through static collision proxies
 loaded from each asset's `model.rasset`.
 
+The C++ scene aligns the main light with the weather sky and uses linear
+HDR and the AgX display approximation. Run `rayrai_forest --msaa=2` for
+a lower raster cost. The default `--msaa=4` gives thin leaves more
+coverage samples. Both settings retain clustered geometry. The separate
+scene file uses its own authored lighting and render settings.
+
 ## Target
 
 CMake target: `rayrai_forest` (C++20).

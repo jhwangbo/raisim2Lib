@@ -1,4 +1,7 @@
 #include "conversion.hpp"
+#if __has_include(<rayrai/CinematicRendering.hpp>)
+#include <rayrai/CinematicRendering.hpp>
+#endif
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -270,6 +273,10 @@ void bind_surface_settings(py::module_& m, py::class_<WindowHandle>& window) {
       field(c, "cameraIrradianceStrength", &Settings::cameraIrradianceStrength);
       field(c, "cameraIrradianceRadius", &Settings::cameraIrradianceRadius);
     }
+    if constexpr (requires(Settings& q) { q.cameraIrradianceSecondBounce; }) {
+      if (!py::hasattr(c, "cameraIrradianceSecondBounce"))
+        field(c, "cameraIrradianceSecondBounce", &Settings::cameraIrradianceSecondBounce);
+    }
     if (!py::hasattr(window, "setSurfaceAndBounceSettings")) {
       window.def("setSurfaceAndBounceSettings", [](WindowHandle& view, const Settings& settings) {
         Guard guard(view.state);
@@ -284,6 +291,24 @@ void bind_manual(py::module_ &m) {
   bind_mounted_lights<raisin::AdditionalLight, raisin::PhysicsSnapshot>(m, c);
   bind_path_tracing<raisin::RenderQualitySettings>(m, c);
   bind_surface_settings<raisin::RenderQualitySettings>(m, c);
+#if __has_include(<rayrai/CinematicRendering.hpp>)
+  m.def("cinematicSettings", [](bool reference, float stops, float focus, float aperture,
+                                 float haze, int samples, int bounces, bool hardware) {
+    raisin::CinematicRendering look;
+    if (reference) look.mode = raisin::CinematicRendering::Mode::Reference;
+    look.exposureStops = stops;
+    look.focusDistance = focus;
+    look.apertureRadius = aperture;
+    look.hazeDensity = haze;
+    look.referenceSamples = samples;
+    look.referenceBounces = bounces;
+    look.hardwareReflections = hardware;
+    return look.settings();
+  }, py::arg("reference") = false, py::arg("exposureStops") = 0.f,
+     py::arg("focusDistance") = 5.f, py::arg("apertureRadius") = 0.f,
+     py::arg("hazeDensity") = 0.f, py::arg("samples") = 256,
+     py::arg("bounces") = 8, py::arg("hardwareReflections") = false);
+#endif
   c.def(
       "__init__",
       [](Viewer *self, std::shared_ptr<raisim::World> world, int width,

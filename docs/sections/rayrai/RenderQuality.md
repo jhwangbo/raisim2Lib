@@ -278,8 +278,10 @@ The curves compress highlights differently. `AcesApprox` is a fitted ACES
 filmic curve, and `FastLinear` currently renders identically to it.
 `UnrealPreviewApprox` is ACES with a slight shadow lift and highlight
 desaturation, `FilmicApprox` is a Hejl/Burgess-Dawson-style filmic curve, and
-`AgXApprox` is an AgX-style log curve that stays neutral and preserves hue (the
-Ultra preset uses it):
+`AgXApprox` fits Blender’s sRGB AgX display transform with a log exposure
+curve and two color matrices. Ultra uses this curve. It preserves neutral
+greys and compresses bright saturated colors. Use the scene-linear export
+below when you need an exact OpenColorIO transform.
 
 <table>
 <thead>
@@ -480,3 +482,70 @@ if (budget.overBudget && budget.changed) {
   viewer.setRenderQualitySettings(budget.recommendedSettings);
 }
 ```
+
+## Cinematic rendering and reference stills
+
+The interactive profile combines reprojected antialiasing, horizon
+occlusion, screen-space reflections and indirect lighting with two
+camera-following diffuse probe grids. The reference profile instead
+accumulates paths through the scene. Keep the camera and simulation
+stationary while accumulating. A supported tracing backend is required.
+
+```cpp
+#include "rayrai/CinematicRendering.hpp"
+
+raisin::CinematicRendering look;
+look.focusDistance = 5.f;
+look.apertureRadius = .015f;
+look.exposureStops = 0.f;
+look.hazeDensity = .01f;
+look.mode = raisin::CinematicRendering::Mode::Reference;
+look.referenceSamples = 256;
+look.referenceBounces = 8;
+auto q = look.settings();
+viewer.setRenderQualitySettings(q);
+viewer.setLinearHdrRenderingEnabled(true);
+```
+
+Omit the mode assignment for interactive use. Set
+`look.hardwareReflections = true` to request ray queries for missed
+and glossy reflections. Set the aperture radius to zero for a pinhole.
+The viewer camera inherits these settings. For an external camera,
+also call `camera.setDOFEnabled(q.depthOfFieldEnabled)` and
+`camera.setDOFParams(q.depthOfFieldFocusDistance, q.depthOfFieldFocusRange, q.depthOfFieldMaxRadius)`.
+Reapply your own lights after installing the settings.
+
+The Python bindings built with these headers expose the same profiles.
+
+```python
+import raisimpy as raisim
+
+quality = raisim.rayrai.cinematicSettings(reference=True, samples=256, bounces=8,
+                                         focusDistance=5., apertureRadius=.015)
+viewer.setRenderQualitySettings(quality)
+viewer.setLinearHdrRenderingEnabled(True)
+```
+
+For offline grading, disable `q.pathTracingDenoise` before applying the
+settings. After `viewer.pathTracingSampleCount()` reaches the requested
+sample count, read the linear scene with a current GL context.
+
+```cpp
+#include <fstream>
+#include "rayrai/SceneLinear.hpp"
+
+std::ofstream file("linear.pfm", std::ios::binary);
+if (!raisin::writeScenePfm(camera, file)) throw std::runtime_error("HDR export failed");
+```
+
+The PFM stores unclipped floating-point RGB before the display transform.
+Use the source checkout's `visualizer/rayrai/benchmark/comparison/finish.py`
+with Blender 4.5 in background mode to save a scene-linear EXR and a
+denoised PNG with Blender's AgX view.
+
+```bash
+blender -b -t 1 --factory-startup --python-exit-code 1 --python finish.py -- linear.pfm
+```
+
+The script writes `linear.exr`, `offline.png` and `offline.json` alongside
+the input. Use a separate directory for each frame.

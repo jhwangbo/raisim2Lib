@@ -6493,6 +6493,12 @@ class RayraiWindow:
         @cameraIrradianceRadius.setter
         def cameraIrradianceRadius(self, arg: float, /) -> None: ...
 
+        @property
+        def cameraIrradianceSecondBounce(self) -> bool: ...
+
+        @cameraIrradianceSecondBounce.setter
+        def cameraIrradianceSecondBounce(self, arg: bool, /) -> None: ...
+
     class WeatherPreset(enum.Enum):
         Clear = 0
 
@@ -12361,6 +12367,39 @@ class OpenGLMesh:
         @maxIndex.setter
         def maxIndex(self, arg: int, /) -> None: ...
 
+    class ClusterLodStats:
+        def __init__(self) -> None: ...
+
+        @property
+        def sourceTriangles(self) -> int: ...
+
+        @sourceTriangles.setter
+        def sourceTriangles(self, arg: int, /) -> None: ...
+
+        @property
+        def triangles(self) -> int: ...
+
+        @triangles.setter
+        def triangles(self, arg: int, /) -> None: ...
+
+        @property
+        def leafClusters(self) -> int: ...
+
+        @leafClusters.setter
+        def leafClusters(self, arg: int, /) -> None: ...
+
+        @property
+        def coarseClusters(self) -> int: ...
+
+        @coarseClusters.setter
+        def coarseClusters(self, arg: int, /) -> None: ...
+
+        @property
+        def culledNodes(self) -> int: ...
+
+        @culledNodes.setter
+        def culledNodes(self, arg: int, /) -> None: ...
+
     def drawsInMode(self, mode: OpenGLMesh.RenderMode, materialOverride: Material | None) -> bool:
         """
         /**
@@ -13072,6 +13111,14 @@ class OpenGLMesh:
            * and the texture-slot cache are re-evaluated.
            */
         C++: void () const
+        """
+
+    def prepareClusterLod(self) -> bool:
+        """
+        /// Build the CPU hierarchy ahead of the first clustered draw. Returns false for
+          /// unsupported layouts, invalid geometry or meshes with at most 256 triangles.
+          /// Like geometry edits, this requires exclusive access to the mesh.
+        C++: bool () const
         """
 
 class Shader:
@@ -17611,6 +17658,35 @@ class InstancedVisuals:
         /// Internal: whether addOcclusionCandidates() can add this batch: its draws take the
           /// bounds-culled path with enough geometry, before any frustum test.
         C++: bool () const
+        """
+
+    def setClusterLodPixelError(self, pixels: float) -> None:
+        """
+        /// Refine source meshes with clusters and adjust the prepared foliage levels for coverage.
+          /// Zero disables these refinements while preserving batch LOD, stride and shadows.
+        C++: void (float)
+        """
+
+    def resetClusterLodPixelError(self) -> None:
+        """
+        /// Return to automatic cluster selection for meshes with automatic LOD enabled.
+        C++: void ()
+        """
+
+    def clusterLodPixelError(self) -> float:
+        """C++: float () const"""
+
+    def prepareClusterLod(self) -> int:
+        """
+        /// Prepare eligible static source parts after loading, with exclusive mesh access.
+        C++: size_t () const
+        """
+
+    def clusterLodStats(self) -> OpenGLMesh.ClusterLodStats:
+        """
+        /// Color-pass triangles tested and selected by the cluster hierarchy. Excludes
+          /// batches that only select among prepared foliage levels.
+        C++: OpenGLMesh::ClusterLodStats () const
         """
 
     def addInstances(self, instances: Sequence[InstancedVisuals.InstanceSpec]) -> None: ...
@@ -24162,7 +24238,8 @@ class Visuals:
            * @brief Enable automatic mesh LOD generation/selection for mesh visuals.
            *
            * This affects visuals created from addVisualMesh()/addVisualCustomMesh(). Built-in primitive
-           * shapes keep their fixed authored meshes.
+           * shapes keep their fixed authored meshes. Disabling automatic LOD also disables
+           * the default cluster policy. Explicit cluster targets remain in effect.
            * @param enabled True to generate (or fetch cached) LODs; false drops them.
            */
         C++: void (bool)
@@ -24239,7 +24316,7 @@ class Visuals:
     def selectAutomaticMeshLodLevel(self, viewPos: numpy.ndarray, verticalFovDeg: float, viewportHeight: int) -> int:
         """
         /**
-           * @brief Select the mesh LOD level that would be used for a camera.
+           * @brief Select the whole-mesh LOD level before applying any cluster overrides.
            * @param viewPos Camera position in world coordinates.
            * @param verticalFovDeg Camera vertical field of view in degrees.
            * @param viewportHeight Viewport height in pixels; <= 0 selects level 0.
@@ -24509,6 +24586,38 @@ class Visuals:
            */
         C++: void (std::vector<OpenGLMesh::MeshDiagnostics> &, float) const
         Returns a tuple containing the native result (when present) followed by output parameters.
+        """
+
+    def setClusterLodPixelError(self, pixels: float) -> None:
+        """
+        /// Select detail per spatial cluster for opaque and alpha-tested meshes, including foliage.
+          /// By default automatic mesh LOD uses a 1 px cluster target at source level
+          /// and retains the whole-mesh levels for distant objects. A positive override
+          /// forces cluster selection instead of switching levels. Zero disables clusters.
+          /// Throws std::invalid_argument for negative or nonfinite values.
+        C++: void (float)
+        """
+
+    def resetClusterLodPixelError(self) -> None:
+        """
+        /// Restore the automatic cluster policy after a pixel error override.
+        C++: void ()
+        """
+
+    def prepareClusterLod(self) -> int:
+        """
+        /// Prepare eligible cluster trees for the current materials, including overrides.
+          /// Run with exclusive access to these meshes. Returns the number of prepared submeshes.
+        C++: size_t () const
+        """
+
+    def clusterLodPixelError(self) -> float:
+        """C++: float () const"""
+
+    def clusterLodStats(self) -> OpenGLMesh.ClusterLodStats:
+        """
+        /// Clustered portions of this visual in its most recent opaque color render.
+        C++: OpenGLMesh::ClusterLodStats () const
         """
 
 class WaterBody:
@@ -29909,6 +30018,8 @@ def storeMeshPreprocessLods(canonicalKey: str, sourceMeshes: Sequence[OpenGLMesh
 
 def warnMeshPreprocessCacheFallbackOnce(canonicalKey: str, code: int, detail: str = '') -> None:
     """C++: void (const std::string &, uint32_t, const std::string &)"""
+
+def cinematicSettings(reference: bool = False, exposureStops: float = 0.0, focusDistance: float = 5.0, apertureRadius: float = 0.0, hazeDensity: float = 0.0, samples: int = 256, bounces: int = 8, hardwareReflections: bool = False) -> RenderQualitySettings: ...
 
 class Font:
     pass

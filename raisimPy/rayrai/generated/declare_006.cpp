@@ -10,5 +10,8 @@ py::class_<raisin::assimp::AsyncModelLoadResult>(m.attr("assimp"), "AsyncModelLo
 py::class_<raisin::assimp::FallbackMaterial>(m.attr("assimp"), "FallbackMaterial");
 py::class_<raisin::assimp::ModelSourceFile>(m.attr("assimp"), "ModelSourceFile");
 py::enum_<raisin::SensorBatchRenderer::Distribution::Type>(m.attr("SensorBatchRenderer").attr("Distribution"), "Type").value("CONSTANT", raisin::SensorBatchRenderer::Distribution::Type::CONSTANT).value("UNIFORM", raisin::SensorBatchRenderer::Distribution::Type::UNIFORM).value("LOG_UNIFORM", raisin::SensorBatchRenderer::Distribution::Type::LOG_UNIFORM).value("NORMAL", raisin::SensorBatchRenderer::Distribution::Type::NORMAL);
+#if RAISIMPY_HAS_CLUSTER_LOD
+py::class_<OpenGLMesh::ClusterLodStats>(m.attr("OpenGLMesh"), "ClusterLodStats");
+#endif
 }
 }

@@ -155,8 +155,11 @@ authored roughness and specular factors still determine their appearance.
 
 `pbrEnvironmentLightingTint` controls the procedural fallback's illumination
 independently of the visible sky/fog palette. HDR environment maps keep their
-captured color. The forest uses subdued neutral fill and strong direct sunlight
-with ACES tone mapping to preserve canopy shade and bright sunlit leaves.
+captured color. The C++ forest uses a shared weather and shadow direction, a 0.53° sun
+diameter, linear HDR and AgX tone mapping. Each plant material identifies
+the transmitting leaf surfaces in glTF extras. Trees use a 1.5 pixel
+mesh error budget and a 2.5 pixel shadow budget. The trail tint follows
+the same curve used to place the plants and varies across the terrain.
 
 The limited shader tier used on macOS (see the GPU capability tiers in
 [PBR materials](./Materials.md)) supports directional shadow cascades and diffuse environment

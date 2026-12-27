@@ -14015,7 +14015,7 @@
     "name": "Vertex",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/OpenGLMesh.hpp",
-    "line": 25,
+    "line": 26,
     "public": true,
     "members": [
       {
@@ -14072,7 +14072,7 @@
     "name": "Texture",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/OpenGLMesh.hpp",
-    "line": 37,
+    "line": 38,
     "public": true,
     "members": [
       {
@@ -14105,7 +14105,7 @@
     "name": "OpenGLMesh::RenderMode",
     "kind": "EnumDecl",
     "file": "rayrai/include/rayrai/OpenGLMesh.hpp",
-    "line": 59,
+    "line": 60,
     "public": true,
     "members": [
       {
@@ -14154,7 +14154,7 @@
     "name": "OpenGLMesh::PrimitiveTopology",
     "kind": "EnumDecl",
     "file": "rayrai/include/rayrai/OpenGLMesh.hpp",
-    "line": 85,
+    "line": 86,
     "public": true,
     "members": [
       {
@@ -14184,10 +14184,59 @@
     ]
   },
   {
-    "name": "OpenGLMesh::GeometryDiagnostics",
+    "name": "OpenGLMesh::ClusterLodStats",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/OpenGLMesh.hpp",
     "line": 93,
+    "public": true,
+    "members": [
+      {
+        "name": "sourceTriangles",
+        "kind": "FieldDecl",
+        "type": "size_t",
+        "canonical": "unsigned long",
+        "source": "size_t sourceTriangles = 0",
+        "comment": ""
+      },
+      {
+        "name": "triangles",
+        "kind": "FieldDecl",
+        "type": "size_t",
+        "canonical": "unsigned long",
+        "source": "size_t triangles = 0",
+        "comment": ""
+      },
+      {
+        "name": "leafClusters",
+        "kind": "FieldDecl",
+        "type": "size_t",
+        "canonical": "unsigned long",
+        "source": "size_t leafClusters = 0",
+        "comment": ""
+      },
+      {
+        "name": "coarseClusters",
+        "kind": "FieldDecl",
+        "type": "size_t",
+        "canonical": "unsigned long",
+        "source": "size_t coarseClusters = 0",
+        "comment": ""
+      },
+      {
+        "name": "culledNodes",
+        "kind": "FieldDecl",
+        "type": "size_t",
+        "canonical": "unsigned long",
+        "source": "size_t culledNodes = 0",
+        "comment": ""
+      }
+    ]
+  },
+  {
+    "name": "OpenGLMesh::GeometryDiagnostics",
+    "kind": "StructDecl",
+    "file": "rayrai/include/rayrai/OpenGLMesh.hpp",
+    "line": 108,
     "public": true,
     "members": [
       {
@@ -14236,7 +14285,7 @@
     "name": "OpenGLMesh::MeshDiagnostics",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/OpenGLMesh.hpp",
-    "line": 103,
+    "line": 118,
     "public": true,
     "members": [
       {
@@ -15125,7 +15174,7 @@
     "name": "OpenGLMesh::PreparedAttributes",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/OpenGLMesh.hpp",
-    "line": 371,
+    "line": 386,
     "public": true,
     "members": [
       {
@@ -15174,7 +15223,7 @@
     "name": "OpenGLMesh::VertexSummaries",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/OpenGLMesh.hpp",
-    "line": 394,
+    "line": 409,
     "public": true,
     "members": [
       {
@@ -15231,7 +15280,7 @@
     "name": "OpenGLMesh::StagedGeometry",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/OpenGLMesh.hpp",
-    "line": 417,
+    "line": 432,
     "public": true,
     "members": [
       {
@@ -15269,10 +15318,43 @@
     ]
   },
   {
+    "name": "OpenGLMesh::DrawRange",
+    "kind": "StructDecl",
+    "file": "rayrai/include/rayrai/OpenGLMesh.hpp",
+    "line": 772,
+    "public": false,
+    "members": [
+      {
+        "name": "vao",
+        "kind": "FieldDecl",
+        "type": "unsigned int",
+        "canonical": "unsigned int",
+        "source": "unsigned vao",
+        "comment": ""
+      },
+      {
+        "name": "count",
+        "kind": "FieldDecl",
+        "type": "size_t",
+        "canonical": "unsigned long",
+        "source": "size_t count",
+        "comment": ""
+      },
+      {
+        "name": "clusters",
+        "kind": "FieldDecl",
+        "type": "const ClusterGeometry *",
+        "canonical": "const OpenGLMesh::ClusterGeometry *",
+        "source": "const ClusterGeometry* clusters = nullptr",
+        "comment": ""
+      }
+    ]
+  },
+  {
     "name": "OpenGLMesh::InstancedVaoVariant",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/OpenGLMesh.hpp",
-    "line": 773,
+    "line": 815,
     "public": false,
     "members": [
       {
@@ -15305,7 +15387,7 @@
     "name": "OpenGLMesh",
     "kind": "ClassDecl",
     "file": "rayrai/include/rayrai/OpenGLMesh.hpp",
-    "line": 56,
+    "line": 57,
     "public": true,
     "members": [
       {
@@ -15389,6 +15471,29 @@
         "canonical": "OpenGLMesh::PrimitiveTopology",
         "source": "enum class PrimitiveTopology {\n    Triangles, ///< GL_TRIANGLES.\n    Lines,     ///< GL_LINES (width from setLineWidth()).\n    Points     ///< GL_POINTS (size from setPointSize()).\n  }",
         "comment": "/// GL primitive used to interpret the index buffer."
+      },
+      {
+        "name": "ClusterLodStats",
+        "kind": "StructDecl",
+        "type": "OpenGLMesh::ClusterLodStats",
+        "canonical": "OpenGLMesh::ClusterLodStats",
+        "source": "struct ClusterLodStats {\n    size_t sourceTriangles = 0;\n    size_t triangles = 0;\n    size_t leafClusters = 0;\n    size_t coarseClusters = 0;\n    size_t culledNodes = 0;\n  }",
+        "comment": "/// Geometry selected by the cluster hierarchy for one opaque color pass."
+      },
+      {
+        "name": "prepareClusterLod",
+        "kind": "CXXMethod",
+        "type": "bool () const",
+        "canonical": "bool () const",
+        "source": "bool prepareClusterLod() const",
+        "comment": "/// Build the CPU hierarchy ahead of the first clustered draw. Returns false for\n  /// unsupported layouts, invalid geometry or meshes with at most 256 triangles.\n  /// Like geometry edits, this requires exclusive access to the mesh.",
+        "result": "bool",
+        "resultcanonical": "bool",
+        "static": false,
+        "const": true,
+        "deleted": false,
+        "default_ctor": false,
+        "args": []
       },
       {
         "name": "GeometryDiagnostics",
@@ -17197,6 +17302,14 @@
         "canonical": "",
         "source": "friend class raisin::Visuals",
         "comment": ""
+      },
+      {
+        "name": "",
+        "kind": "FriendDecl",
+        "type": "",
+        "canonical": "",
+        "source": "friend class raisin::InstancedVisuals",
+        "comment": ""
       }
     ]
   },
@@ -17895,7 +18008,7 @@
     "name": "raisin::RenderQualitySettings::ShadowsSettings",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RenderQuality.hpp",
-    "line": 722,
+    "line": 723,
     "public": true,
     "members": [
       {
@@ -18056,7 +18169,7 @@
     "name": "raisin::RenderQualitySettings::BloomSettings",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RenderQuality.hpp",
-    "line": 744,
+    "line": 745,
     "public": true,
     "members": [
       {
@@ -18169,7 +18282,7 @@
     "name": "raisin::RenderQualitySettings::DepthOfFieldSettings",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RenderQuality.hpp",
-    "line": 760,
+    "line": 761,
     "public": true,
     "members": [
       {
@@ -18210,7 +18323,7 @@
     "name": "raisin::RenderQualitySettings::FogSettings",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RenderQuality.hpp",
-    "line": 767,
+    "line": 768,
     "public": true,
     "members": [
       {
@@ -18331,7 +18444,7 @@
     "name": "raisin::RenderQualitySettings::ToneMappingSettings",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RenderQuality.hpp",
-    "line": 784,
+    "line": 785,
     "public": true,
     "members": [
       {
@@ -18428,7 +18541,7 @@
     "name": "raisin::RenderQualitySettings::TemporalAaSettings",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RenderQuality.hpp",
-    "line": 798,
+    "line": 799,
     "public": true,
     "members": [
       {
@@ -20615,6 +20728,14 @@
         "canonical": "bool",
         "source": "bool continuousIrradiance = false",
         "comment": "/// Refresh one complete probe per frame, including emissive surfaces and moving occluders.\n  /// The first light with runtimeIrradianceRadius > 0 anchors the eight-probe volume."
+      },
+      {
+        "name": "cameraIrradianceSecondBounce",
+        "kind": "FieldDecl",
+        "type": "bool",
+        "canonical": "bool",
+        "source": "bool cameraIrradianceSecondBounce = false",
+        "comment": "///< Refine stable camera grids using the first diffuse bounce."
       },
       {
         "name": "runtimeIrradianceEnabled",
@@ -23152,7 +23273,7 @@
     "name": "raisin::Visuals::VisibilityRangeFadeMode",
     "kind": "EnumDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 60,
+    "line": 62,
     "public": true,
     "members": [
       {
@@ -23185,7 +23306,7 @@
     "name": "raisin::Visuals::ShadowCastingMode",
     "kind": "EnumDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 66,
+    "line": 68,
     "public": true,
     "members": [
       {
@@ -23226,7 +23347,7 @@
     "name": "raisin::Visuals::MaterialSortKeys",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 886,
+    "line": 905,
     "public": true,
     "members": [
       {
@@ -23259,7 +23380,7 @@
     "name": "raisin::Visuals::FrameCacheMaterialState",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 896,
+    "line": 915,
     "public": true,
     "members": [
       {
@@ -23324,7 +23445,7 @@
     "name": "raisin::Visuals::FrameCacheMaterialStateMemo::Variants",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 912,
+    "line": 931,
     "public": false,
     "members": [
       {
@@ -23349,7 +23470,7 @@
     "name": "raisin::Visuals::FrameCacheMaterialStateMemo",
     "kind": "ClassDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 907,
+    "line": 926,
     "public": true,
     "members": [
       {
@@ -23389,7 +23510,7 @@
     "name": "raisin::Visuals::SecondaryReflectionProbe",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 981,
+    "line": 1000,
     "public": false,
     "members": [
       {
@@ -23446,7 +23567,7 @@
     "name": "raisin::Visuals",
     "kind": "ClassDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 55,
+    "line": 57,
     "public": true,
     "members": [
       {
@@ -25677,7 +25798,7 @@
         "type": "void (bool)",
         "canonical": "void (bool)",
         "source": "void setAutomaticMeshLodEnabled(bool enabled)",
-        "comment": "/**\n   * @brief Enable automatic mesh LOD generation/selection for mesh visuals.\n   *\n   * This affects visuals created from addVisualMesh()/addVisualCustomMesh(). Built-in primitive\n   * shapes keep their fixed authored meshes.\n   * @param enabled True to generate (or fetch cached) LODs; false drops them.\n   */",
+        "comment": "/**\n   * @brief Enable automatic mesh LOD generation/selection for mesh visuals.\n   *\n   * This affects visuals created from addVisualMesh()/addVisualCustomMesh(). Built-in primitive\n   * shapes keep their fixed authored meshes. Disabling automatic LOD also disables\n   * the default cluster policy. Explicit cluster targets remain in effect.\n   * @param enabled True to generate (or fetch cached) LODs; false drops them.\n   */",
         "result": "void",
         "resultcanonical": "void",
         "static": false,
@@ -25692,6 +25813,88 @@
             "source": "bool enabled"
           }
         ]
+      },
+      {
+        "name": "setClusterLodPixelError",
+        "kind": "CXXMethod",
+        "type": "void (float)",
+        "canonical": "void (float)",
+        "source": "void setClusterLodPixelError(float pixels)",
+        "comment": "/// Select detail per spatial cluster for opaque and alpha-tested meshes, including foliage.\n  /// By default automatic mesh LOD uses a 1 px cluster target at source level\n  /// and retains the whole-mesh levels for distant objects. A positive override\n  /// forces cluster selection instead of switching levels. Zero disables clusters.\n  /// Throws std::invalid_argument for negative or nonfinite values.",
+        "result": "void",
+        "resultcanonical": "void",
+        "static": false,
+        "const": false,
+        "deleted": false,
+        "default_ctor": false,
+        "args": [
+          {
+            "name": "pixels",
+            "type": "float",
+            "canonical": "float",
+            "source": "float pixels"
+          }
+        ]
+      },
+      {
+        "name": "resetClusterLodPixelError",
+        "kind": "CXXMethod",
+        "type": "void ()",
+        "canonical": "void ()",
+        "source": "void resetClusterLodPixelError()",
+        "comment": "/// Restore the automatic cluster policy after a pixel error override.",
+        "result": "void",
+        "resultcanonical": "void",
+        "static": false,
+        "const": false,
+        "deleted": false,
+        "default_ctor": false,
+        "args": []
+      },
+      {
+        "name": "prepareClusterLod",
+        "kind": "CXXMethod",
+        "type": "size_t () const",
+        "canonical": "unsigned long () const",
+        "source": "size_t prepareClusterLod() const",
+        "comment": "/// Prepare eligible cluster trees for the current materials, including overrides.\n  /// Run with exclusive access to these meshes. Returns the number of prepared submeshes.",
+        "result": "size_t",
+        "resultcanonical": "unsigned long",
+        "static": false,
+        "const": true,
+        "deleted": false,
+        "default_ctor": false,
+        "args": []
+      },
+      {
+        "name": "clusterLodPixelError",
+        "kind": "CXXMethod",
+        "type": "float () const",
+        "canonical": "float () const",
+        "source": "float clusterLodPixelError() const",
+        "comment": "",
+        "result": "float",
+        "resultcanonical": "float",
+        "static": false,
+        "const": true,
+        "deleted": false,
+        "default_ctor": false,
+        "args": []
+      },
+      {
+        "name": "clusterLodStats",
+        "kind": "CXXMethod",
+        "type": "OpenGLMesh::ClusterLodStats () const",
+        "canonical": "OpenGLMesh::ClusterLodStats () const",
+        "source": "OpenGLMesh::ClusterLodStats clusterLodStats() const",
+        "comment": "/// Clustered portions of this visual in its most recent opaque color render.",
+        "result": "OpenGLMesh::ClusterLodStats",
+        "resultcanonical": "OpenGLMesh::ClusterLodStats",
+        "static": false,
+        "const": true,
+        "deleted": false,
+        "default_ctor": false,
+        "args": []
       },
       {
         "name": "automaticMeshLodEnabled",
@@ -25840,7 +26043,7 @@
         "type": "size_t (const glm::vec3 &, float, int) const",
         "canonical": "unsigned long (const glm::vec<3, float> &, float, int) const",
         "source": "size_t selectAutomaticMeshLodLevel(\n    const glm::vec3& viewPos, float verticalFovDeg, int viewportHeight) const",
-        "comment": "/**\n   * @brief Select the mesh LOD level that would be used for a camera.\n   * @param viewPos Camera position in world coordinates.\n   * @param verticalFovDeg Camera vertical field of view in degrees.\n   * @param viewportHeight Viewport height in pixels; <= 0 selects level 0.\n   * @return Selected level (0 = source mesh).\n   */",
+        "comment": "/**\n   * @brief Select the whole-mesh LOD level before applying any cluster overrides.\n   * @param viewPos Camera position in world coordinates.\n   * @param verticalFovDeg Camera vertical field of view in degrees.\n   * @param viewportHeight Viewport height in pixels; <= 0 selects level 0.\n   * @return Selected level (0 = source mesh).\n   */",
         "result": "size_t",
         "resultcanonical": "unsigned long",
         "static": false,
@@ -26484,7 +26687,7 @@
     "name": "raisin::InstancedVisuals::InstanceSpec",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 1197,
+    "line": 1232,
     "public": true,
     "members": [
       {
@@ -26525,7 +26728,7 @@
     "name": "raisin::InstancedVisuals::GrassPatchDiagnostics",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 1671,
+    "line": 1717,
     "public": true,
     "members": [
       {
@@ -26662,7 +26865,7 @@
     "name": "raisin::InstancedVisuals::FoliageWindDiagnostics",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 1690,
+    "line": 1736,
     "public": true,
     "members": [
       {
@@ -26719,7 +26922,7 @@
     "name": "raisin::InstancedVisuals::ShadowFoliageLodDiagnostics",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 1699,
+    "line": 1745,
     "public": true,
     "members": [
       {
@@ -26792,7 +26995,7 @@
     "name": "raisin::InstancedVisuals::FoliageImpostorDiagnostics",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 1710,
+    "line": 1756,
     "public": true,
     "members": [
       {
@@ -26889,7 +27092,7 @@
     "name": "raisin::InstancedVisuals::HierarchicalFoliageClusterDiagnostics",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 1726,
+    "line": 1772,
     "public": true,
     "members": [
       {
@@ -26994,7 +27197,7 @@
     "name": "raisin::InstancedVisuals::AsyncFoliageClusterPrepDiagnostics",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 1741,
+    "line": 1787,
     "public": true,
     "members": [
       {
@@ -27091,7 +27294,7 @@
     "name": "raisin::InstancedVisuals::FoliageBatchSupport",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 1851,
+    "line": 1897,
     "public": true,
     "members": [
       {
@@ -27116,7 +27319,7 @@
     "name": "raisin::InstancedVisuals::GpuHizOcclusionConfig",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 1958,
+    "line": 2004,
     "public": true,
     "members": [
       {
@@ -27173,7 +27376,7 @@
     "name": "raisin::InstancedVisuals::InstanceData",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 2135,
+    "line": 2181,
     "public": false,
     "members": [
       {
@@ -27214,7 +27417,7 @@
     "name": "raisin::InstancedVisuals::InstanceGpuData",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 2142,
+    "line": 2188,
     "public": false,
     "members": [
       {
@@ -27239,7 +27442,7 @@
     "name": "raisin::InstancedVisuals::FoliageClusterNode",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 2146,
+    "line": 2192,
     "public": false,
     "members": [
       {
@@ -27320,7 +27523,7 @@
     "name": "raisin::InstancedVisuals::IndirectDrawCommandGpuData",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 2157,
+    "line": 2203,
     "public": false,
     "members": [
       {
@@ -27369,7 +27572,7 @@
     "name": "raisin::InstancedVisuals::CulledInstanceCache",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 2211,
+    "line": 2257,
     "public": false,
     "members": [
       {
@@ -27442,7 +27645,7 @@
     "name": "raisin::InstancedVisuals::DrawPass",
     "kind": "EnumDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 2222,
+    "line": 2268,
     "public": false,
     "members": []
   },
@@ -27450,7 +27653,7 @@
     "name": "raisin::InstancedVisuals::FoliageClusterBuildInstance",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 2265,
+    "line": 2315,
     "public": false,
     "members": [
       {
@@ -27475,7 +27678,7 @@
     "name": "raisin::InstancedVisuals::FoliageClusterBuildResult",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 2269,
+    "line": 2319,
     "public": false,
     "members": [
       {
@@ -27516,7 +27719,7 @@
     "name": "raisin::InstancedVisuals::VisibleInstanceFrameCacheKey",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 2401,
+    "line": 2454,
     "public": false,
     "members": [
       {
@@ -27597,9 +27800,17 @@
     "name": "raisin::InstancedVisuals",
     "kind": "ClassDecl",
     "file": "rayrai/include/rayrai/Visuals.hpp",
-    "line": 1116,
+    "line": 1150,
     "public": true,
     "members": [
+      {
+        "name": "",
+        "kind": "FriendDecl",
+        "type": "",
+        "canonical": "",
+        "source": "friend class RayraiWindow",
+        "comment": ""
+      },
       {
         "name": "",
         "kind": "FriendDecl",
@@ -29117,6 +29328,88 @@
             "source": "bool enabled"
           }
         ]
+      },
+      {
+        "name": "setClusterLodPixelError",
+        "kind": "CXXMethod",
+        "type": "void (float)",
+        "canonical": "void (float)",
+        "source": "void setClusterLodPixelError(float pixels)",
+        "comment": "/// Refine source meshes with clusters and adjust the prepared foliage levels for coverage.\n  /// Zero disables these refinements while preserving batch LOD, stride and shadows.",
+        "result": "void",
+        "resultcanonical": "void",
+        "static": false,
+        "const": false,
+        "deleted": false,
+        "default_ctor": false,
+        "args": [
+          {
+            "name": "pixels",
+            "type": "float",
+            "canonical": "float",
+            "source": "float pixels"
+          }
+        ]
+      },
+      {
+        "name": "resetClusterLodPixelError",
+        "kind": "CXXMethod",
+        "type": "void ()",
+        "canonical": "void ()",
+        "source": "void resetClusterLodPixelError()",
+        "comment": "/// Return to automatic cluster selection for meshes with automatic LOD enabled.",
+        "result": "void",
+        "resultcanonical": "void",
+        "static": false,
+        "const": false,
+        "deleted": false,
+        "default_ctor": false,
+        "args": []
+      },
+      {
+        "name": "clusterLodPixelError",
+        "kind": "CXXMethod",
+        "type": "float () const",
+        "canonical": "float () const",
+        "source": "float clusterLodPixelError() const",
+        "comment": "",
+        "result": "float",
+        "resultcanonical": "float",
+        "static": false,
+        "const": true,
+        "deleted": false,
+        "default_ctor": false,
+        "args": []
+      },
+      {
+        "name": "prepareClusterLod",
+        "kind": "CXXMethod",
+        "type": "size_t () const",
+        "canonical": "unsigned long () const",
+        "source": "size_t prepareClusterLod() const",
+        "comment": "/// Prepare eligible static source parts after loading, with exclusive mesh access.",
+        "result": "size_t",
+        "resultcanonical": "unsigned long",
+        "static": false,
+        "const": true,
+        "deleted": false,
+        "default_ctor": false,
+        "args": []
+      },
+      {
+        "name": "clusterLodStats",
+        "kind": "CXXMethod",
+        "type": "OpenGLMesh::ClusterLodStats () const",
+        "canonical": "OpenGLMesh::ClusterLodStats () const",
+        "source": "OpenGLMesh::ClusterLodStats clusterLodStats() const",
+        "comment": "/// Color-pass triangles tested and selected by the cluster hierarchy. Excludes\n  /// batches that only select among prepared foliage levels.",
+        "result": "OpenGLMesh::ClusterLodStats",
+        "resultcanonical": "OpenGLMesh::ClusterLodStats",
+        "static": false,
+        "const": true,
+        "deleted": false,
+        "default_ctor": false,
+        "args": []
       },
       {
         "name": "setFoliageMeshLodPixelError",
@@ -38418,7 +38711,7 @@
     "name": "raisin::rayrai_internal::rendererCapabilityError",
     "kind": "FunctionDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 90,
+    "line": 91,
     "source": "std::string rendererCapabilityError(int fragmentTextureUnits)",
     "type": "std::string (int)",
     "resultcanonical": "std::basic_string<char>",
@@ -38435,7 +38728,7 @@
     "name": "raisin::syncRaisimCameraPose",
     "kind": "FunctionTemplate",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 116,
+    "line": 117,
     "source": "template <typename RaisimCamT>\nvoid syncRaisimCameraPose(RaisimCamT& sensorCam, Camera& renderCam)",
     "type": "void (RaisimCamT &, Camera &)",
     "resultcanonical": "void",
@@ -38445,7 +38738,7 @@
     "name": "raisin::RayraiWindow::ThreadingMode",
     "kind": "EnumDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 296,
+    "line": 297,
     "public": true,
     "members": [
       {
@@ -38470,7 +38763,7 @@
     "name": "raisin::RayraiWindow::SynchronousMeshLoadingScope",
     "kind": "ClassDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 606,
+    "line": 607,
     "public": true,
     "members": [
       {
@@ -38561,7 +38854,7 @@
     "name": "raisin::RayraiWindow::RenderOverrides",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1011,
+    "line": 1012,
     "public": true,
     "members": [
       {
@@ -38730,7 +39023,7 @@
     "name": "raisin::RayraiWindow::SupersampledCapture",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1057,
+    "line": 1058,
     "public": true,
     "members": [
       {
@@ -38771,7 +39064,7 @@
     "name": "raisin::RayraiWindow::DebugPassCapture",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1069,
+    "line": 1070,
     "public": true,
     "members": [
       {
@@ -38836,7 +39129,7 @@
     "name": "raisin::RayraiWindow::RgbaLuminanceMetrics",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1093,
+    "line": 1094,
     "public": true,
     "members": [
       {
@@ -38941,7 +39234,7 @@
     "name": "raisin::RayraiWindow::ExposureRecommendation",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1121,
+    "line": 1122,
     "public": true,
     "members": [
       {
@@ -39054,7 +39347,7 @@
     "name": "raisin::RayraiWindow::RgbaLuminanceHistogram",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1151,
+    "line": 1152,
     "public": true,
     "members": [
       {
@@ -39119,7 +39412,7 @@
     "name": "raisin::RayraiWindow::RgbaOutputTransform",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1175,
+    "line": 1176,
     "public": true,
     "members": [
       {
@@ -39160,7 +39453,7 @@
     "name": "raisin::RayraiWindow::RgbaCalibrationPatch",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1187,
+    "line": 1188,
     "public": true,
     "members": [
       {
@@ -39217,7 +39510,7 @@
     "name": "raisin::RayraiWindow::RgbaCalibrationPatchResult",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1203,
+    "line": 1204,
     "public": true,
     "members": [
       {
@@ -39298,7 +39591,7 @@
     "name": "raisin::RayraiWindow::RgbaCalibrationMetrics",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1225,
+    "line": 1226,
     "public": true,
     "members": [
       {
@@ -39387,7 +39680,7 @@
     "name": "raisin::RayraiWindow::RgbaCalibrationRecommendation",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1249,
+    "line": 1250,
     "public": true,
     "members": [
       {
@@ -39452,7 +39745,7 @@
     "name": "raisin::RayraiWindow::ReflectionProbeCaptureSettings",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1294,
+    "line": 1295,
     "public": true,
     "members": [
       {
@@ -39525,7 +39818,7 @@
     "name": "raisin::RayraiWindow::ReflectionProbeFilterSettings",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1319,
+    "line": 1320,
     "public": true,
     "members": [
       {
@@ -39590,7 +39883,7 @@
     "name": "raisin::RayraiWindow::ReflectionProbeSidecarProbe",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1339,
+    "line": 1340,
     "public": true,
     "members": [
       {
@@ -39679,7 +39972,7 @@
     "name": "raisin::RayraiWindow::ReflectionProbeSidecarSettings",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1363,
+    "line": 1364,
     "public": true,
     "members": [
       {
@@ -39752,7 +40045,7 @@
     "name": "raisin::RayraiWindow::EnvironmentSidecarSettings",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1391,
+    "line": 1392,
     "public": true,
     "members": [
       {
@@ -40305,7 +40598,7 @@
     "name": "raisin::RayraiWindow::WeatherSidecarSettings",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1531,
+    "line": 1532,
     "public": true,
     "members": [
       {
@@ -40346,7 +40639,7 @@
     "name": "raisin::RayraiWindow::ReflectionProbe",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1543,
+    "line": 1544,
     "public": true,
     "members": [
       {
@@ -40435,7 +40728,7 @@
     "name": "raisin::RayraiWindow::ReflectionProbeBlend",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1567,
+    "line": 1568,
     "public": true,
     "members": [
       {
@@ -40556,7 +40849,7 @@
     "name": "raisin::RayraiWindow::ReflectionProbePlacementSuggestion",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1599,
+    "line": 1600,
     "public": true,
     "members": [
       {
@@ -40629,7 +40922,7 @@
     "name": "raisin::RayraiWindow::ReflectionProbeDebugItem",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1619,
+    "line": 1620,
     "public": true,
     "members": [
       {
@@ -40734,7 +41027,7 @@
     "name": "raisin::RayraiWindow::ReflectionProbeDebugView",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1647,
+    "line": 1648,
     "public": true,
     "members": [
       {
@@ -40775,7 +41068,7 @@
     "name": "raisin::RayraiWindow::ReflectionProbeDebugOverlaySummary",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1659,
+    "line": 1660,
     "public": true,
     "members": [
       {
@@ -40920,7 +41213,7 @@
     "name": "raisin::RayraiWindow::SceneImportReport",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1697,
+    "line": 1698,
     "public": true,
     "members": [
       {
@@ -40985,7 +41278,7 @@
     "name": "raisin::RayraiWindow::RenderPassTiming",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1715,
+    "line": 1716,
     "public": true,
     "members": [
       {
@@ -41010,7 +41303,7 @@
     "name": "raisin::RayraiWindow::FoliageRenderDiagnostics",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1730,
+    "line": 1731,
     "public": true,
     "members": [
       {
@@ -41411,7 +41704,7 @@
     "name": "raisin::RayraiWindow::ShadowCacheDiagnostics",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1841,
+    "line": 1842,
     "public": true,
     "members": [
       {
@@ -41660,7 +41953,7 @@
     "name": "raisin::RayraiWindow::DynamicQualityRecommendation",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1906,
+    "line": 1907,
     "public": true,
     "members": [
       {
@@ -41797,7 +42090,7 @@
     "name": "raisin::RayraiWindow::RenderPassAccounting",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1942,
+    "line": 1943,
     "public": true,
     "members": [
       {
@@ -42006,7 +42299,7 @@
     "name": "raisin::RayraiWindow::ExternalFrameCache",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 1996,
+    "line": 1997,
     "public": true,
     "members": [
       {
@@ -42079,7 +42372,7 @@
     "name": "raisin::RayraiWindow::StaticSceneLayerCache",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 2016,
+    "line": 2017,
     "public": true,
     "members": [
       {
@@ -42144,7 +42437,7 @@
     "name": "raisin::RayraiWindow::TransparentDrawItem",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 2051,
+    "line": 2052,
     "public": true,
     "members": [
       {
@@ -42225,7 +42518,7 @@
     "name": "raisin::RayraiWindow::TransparentDrawDebugView",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 2080,
+    "line": 2081,
     "public": true,
     "members": [
       {
@@ -42458,7 +42751,7 @@
     "name": "raisin::RayraiWindow::DirectionalShadowCascade",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 2140,
+    "line": 2141,
     "public": true,
     "members": [
       {
@@ -42547,7 +42840,7 @@
     "name": "raisin::RayraiWindow::DirectionalShadowCascadePlan",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 2164,
+    "line": 2165,
     "public": true,
     "members": [
       {
@@ -42652,7 +42945,7 @@
     "name": "raisin::RayraiWindow::ShadowAtlasTile",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 2192,
+    "line": 2193,
     "public": true,
     "members": [
       {
@@ -42741,7 +43034,7 @@
     "name": "raisin::RayraiWindow::ShadowAtlasPlan",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 2216,
+    "line": 2217,
     "public": true,
     "members": [
       {
@@ -42838,7 +43131,7 @@
     "name": "raisin::RayraiWindow::ShadowDebugOverlaySummary",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 2242,
+    "line": 2243,
     "public": true,
     "members": [
       {
@@ -43055,7 +43348,7 @@
     "name": "raisin::RayraiWindow::ConservativeOcclusionCullingDiagnostics",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 2305,
+    "line": 2306,
     "public": true,
     "members": [
       {
@@ -43248,7 +43541,7 @@
     "name": "raisin::RayraiWindow::ShaderWarmupDiagnostics",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 2355,
+    "line": 2356,
     "public": true,
     "members": [
       {
@@ -43305,7 +43598,7 @@
     "name": "raisin::RayraiWindow::MaterialTextureBudgetRecommendation",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 2371,
+    "line": 2372,
     "public": true,
     "members": [
       {
@@ -43410,7 +43703,7 @@
     "name": "raisin::RayraiWindow::EnvironmentBackgroundDiagnostics",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 2503,
+    "line": 2504,
     "public": true,
     "members": [
       {
@@ -43443,7 +43736,7 @@
     "name": "raisin::RayraiWindow::ReflectionProbeCaptureFrame",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 2564,
+    "line": 2565,
     "public": true,
     "members": [
       {
@@ -43476,7 +43769,7 @@
     "name": "raisin::RayraiWindow::CaptureFilteredReflectionProbeOptions",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 2645,
+    "line": 2646,
     "public": true,
     "members": [
       {
@@ -43525,7 +43818,7 @@
     "name": "raisin::RayraiWindow::ReflectionProbeSidecarLoadResult",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 2766,
+    "line": 2767,
     "public": true,
     "members": [
       {
@@ -43558,7 +43851,7 @@
     "name": "raisin::RayraiWindow::ImportVisualSceneOptions",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 3354,
+    "line": 3355,
     "public": true,
     "members": [
       {
@@ -43607,7 +43900,7 @@
     "name": "raisin::RayraiWindow::VisualMeshBuilder",
     "kind": "ClassDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 3401,
+    "line": 3402,
     "public": true,
     "members": [
       {
@@ -43949,7 +44242,7 @@
     "name": "raisin::RayraiWindow::RenderObjectItem",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 4976,
+    "line": 4977,
     "public": false,
     "members": [
       {
@@ -44132,7 +44425,7 @@
     "name": "raisin::RayraiWindow::ShadowRenderPolicy",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5010,
+    "line": 5011,
     "public": false,
     "members": [
       {
@@ -44237,7 +44530,7 @@
     "name": "raisin::RayraiWindow::ShadowObjectCandidate",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5028,
+    "line": 5029,
     "public": false,
     "members": [
       {
@@ -44318,9 +44611,17 @@
     "name": "raisin::RayraiWindow::ShadowVisualCandidate",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5040,
+    "line": 5041,
     "public": false,
     "members": [
+      {
+        "name": "wind",
+        "kind": "FieldDecl",
+        "type": "bool",
+        "canonical": "bool",
+        "source": "bool wind = false",
+        "comment": ""
+      },
       {
         "name": "visual",
         "kind": "FieldDecl",
@@ -44367,7 +44668,7 @@
     "name": "raisin::RayraiWindow::ShadowInstancedCandidate",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5049,
+    "line": 5051,
     "public": false,
     "members": [
       {
@@ -44400,9 +44701,17 @@
     "name": "raisin::RayraiWindow::SceneVisualCandidate",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5055,
+    "line": 5057,
     "public": false,
     "members": [
+      {
+        "name": "windAmplitudes",
+        "kind": "FieldDecl",
+        "type": "glm::vec2",
+        "canonical": "glm::vec<2, float>",
+        "source": "glm::vec2 windAmplitudes{0.f}",
+        "comment": ""
+      },
       {
         "name": "visual",
         "kind": "FieldDecl",
@@ -44521,7 +44830,7 @@
     "name": "raisin::RayraiWindow::SceneInstancedCandidate",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5072,
+    "line": 5075,
     "public": false,
     "members": [
       {
@@ -44578,7 +44887,7 @@
     "name": "raisin::RayraiWindow::InstancedFrontToBackOrderItem",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5081,
+    "line": 5084,
     "public": false,
     "members": [
       {
@@ -44627,7 +44936,7 @@
     "name": "raisin::RayraiWindow::CandidateListBounds",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5089,
+    "line": 5092,
     "public": false,
     "members": [
       {
@@ -44676,7 +44985,7 @@
     "name": "raisin::RayraiWindow::ShadowCasterMotionState",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5097,
+    "line": 5100,
     "public": false,
     "members": [
       {
@@ -44749,7 +45058,7 @@
     "name": "raisin::RayraiWindow::VisualSortKey",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5108,
+    "line": 5111,
     "public": false,
     "members": [
       {
@@ -44798,7 +45107,7 @@
     "name": "raisin::RayraiWindow::TransparentItem",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5116,
+    "line": 5119,
     "public": false,
     "members": [
       {
@@ -44847,7 +45156,7 @@
     "name": "raisin::RayraiWindow::ShadowLightCandidateDiagnostic",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5124,
+    "line": 5127,
     "public": false,
     "members": [
       {
@@ -44992,7 +45301,7 @@
     "name": "raisin::RayraiWindow::SceneColorRenderPolicy::WorldLayer",
     "kind": "EnumDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5145,
+    "line": 5148,
     "public": true,
     "members": [
       {
@@ -45025,7 +45334,7 @@
     "name": "raisin::RayraiWindow::SceneColorRenderPolicy",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5144,
+    "line": 5147,
     "public": false,
     "members": [
       {
@@ -45141,6 +45450,14 @@
         "comment": ""
       },
       {
+        "name": "viewportWidth",
+        "kind": "FieldDecl",
+        "type": "int",
+        "canonical": "int",
+        "source": "int viewportWidth = 1",
+        "comment": ""
+      },
+      {
         "name": "viewportHeight",
         "kind": "FieldDecl",
         "type": "int",
@@ -45178,7 +45495,7 @@
     "name": "raisin::RayraiWindow::PickingRenderPolicy",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5175,
+    "line": 5179,
     "public": false,
     "members": [
       {
@@ -45203,7 +45520,7 @@
     "name": "raisin::RayraiWindow::RenderPassTimingMode",
     "kind": "EnumDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5180,
+    "line": 5184,
     "public": false,
     "members": []
   },
@@ -45211,7 +45528,7 @@
     "name": "raisin::RayraiWindow::ShadowCasterDrawMode",
     "kind": "EnumDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5186,
+    "line": 5190,
     "public": false,
     "members": []
   },
@@ -45219,7 +45536,7 @@
     "name": "raisin::RayraiWindow::ShadowCasterCensus",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5236,
+    "line": 5240,
     "public": false,
     "members": [
       {
@@ -45252,7 +45569,7 @@
     "name": "raisin::RayraiWindow::PrimitiveBatchInstance",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5379,
+    "line": 5390,
     "public": false,
     "members": [
       {
@@ -45277,7 +45594,7 @@
     "name": "raisin::RayraiWindow::EnvironmentBackgroundView",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5412,
+    "line": 5423,
     "public": false,
     "members": [
       {
@@ -45358,7 +45675,7 @@
     "name": "raisin::RayraiWindow::EnvironmentBackgroundBindings",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5432,
+    "line": 5443,
     "public": false,
     "members": [
       {
@@ -45413,7 +45730,7 @@
     "name": "raisin::RayraiWindow::PendingEnvironmentBackground",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5441,
+    "line": 5452,
     "public": false,
     "members": [
       {
@@ -45446,7 +45763,7 @@
     "name": "raisin::RayraiWindow::ExplosionRenderStateDeleter",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5519,
+    "line": 5530,
     "public": false,
     "members": [
       {
@@ -45477,7 +45794,7 @@
     "name": "raisin::RayraiWindow::ExplosionSceneEffects",
     "kind": "ClassDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5533,
+    "line": 5544,
     "public": false,
     "members": [
       {
@@ -45568,7 +45885,7 @@
     "name": "raisin::RayraiWindow::HoldPhysicsFrame",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5564,
+    "line": 5575,
     "public": false,
     "members": [
       {
@@ -45623,7 +45940,7 @@
     "name": "raisin::RayraiWindow::ObjectPointerHash",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5604,
+    "line": 5615,
     "public": false,
     "members": [
       {
@@ -45654,7 +45971,7 @@
     "name": "raisin::RayraiWindow::PrimitiveBatchGpuBuffer",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5652,
+    "line": 5663,
     "public": false,
     "members": [
       {
@@ -45687,7 +46004,7 @@
     "name": "raisin::RayraiWindow::GaussianSplatRendererDeleter",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5745,
+    "line": 5756,
     "public": false,
     "members": [
       {
@@ -45718,7 +46035,7 @@
     "name": "raisin::RayraiWindow::WaterSkySource",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5786,
+    "line": 5797,
     "public": false,
     "members": [
       {
@@ -45759,7 +46076,7 @@
     "name": "raisin::RayraiWindow::HizDepthPyramidLevel",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5794,
+    "line": 5805,
     "public": false,
     "members": [
       {
@@ -45792,7 +46109,7 @@
     "name": "raisin::RayraiWindow::ShadowVisualRevision",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5918,
+    "line": 5929,
     "public": false,
     "members": [
       {
@@ -45833,7 +46150,7 @@
     "name": "raisin::RayraiWindow::ComposedShadowTile",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5961,
+    "line": 5972,
     "public": false,
     "members": [
       {
@@ -45866,7 +46183,7 @@
     "name": "raisin::RayraiWindow::ActiveAdditionalLightCandidate",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 5972,
+    "line": 5983,
     "public": false,
     "members": [
       {
@@ -45891,7 +46208,7 @@
     "name": "raisin::RayraiWindow::SceneHdrCubemapEntry",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 6092,
+    "line": 6103,
     "public": false,
     "members": [
       {
@@ -45932,7 +46249,7 @@
     "name": "raisin::RayraiWindow",
     "kind": "ClassDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 189,
+    "line": 190,
     "public": true,
     "members": [
       {
@@ -55008,7 +55325,7 @@
     "name": "raisin::rayraiProcessIsMultiThreaded",
     "kind": "FunctionDecl",
     "file": "rayrai/include/rayrai/RayraiWindow.hpp",
-    "line": 6221,
+    "line": 6232,
     "source": "bool rayraiProcessIsMultiThreaded()",
     "type": "bool ()",
     "resultcanonical": "bool",

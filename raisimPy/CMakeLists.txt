@@ -146,6 +146,14 @@ if(RAISIM_PY_RAYRAI)
         }" RAISIMPY_HAS_SCENE_LIGHTS_AND_WEATHER)
     target_compile_definitions(raisimpy_rayrai PRIVATE
         RAISIMPY_HAS_SCENE_LIGHTS_AND_WEATHER=$<BOOL:${RAISIMPY_HAS_SCENE_LIGHTS_AND_WEATHER}>)
+    unset(RAISIMPY_HAS_CLUSTER_LOD CACHE)
+    check_cxx_source_compiles("#include <rayrai/RayraiWindow.hpp>
+        int main() {
+            static_assert(requires(raisin::InstancedVisuals& v) { v.clusterLodStats(); });
+            return 0;
+        }" RAISIMPY_HAS_CLUSTER_LOD)
+    target_compile_definitions(raisimpy_rayrai PRIVATE
+        RAISIMPY_HAS_CLUSTER_LOD=$<BOOL:${RAISIMPY_HAS_CLUSTER_LOD}>)
     unset(RAISIMPY_HAS_LAYER_CACHE_INVALIDATION CACHE)
     check_cxx_source_compiles("#include <rayrai/RayraiWindow.hpp>
         int main(int argc, char** argv) { reinterpret_cast<raisin::RayraiWindow*>(argv)->invalidateExternalFrameCache(argc > 0); }"

@@ -30,7 +30,11 @@ inline raisim::HeightMap* addTerrain(raisim::World& world) {
       const double px = -extent / 2 + extent * x / (samples - 1);
       const double py = -extent / 2 + extent * y / (samples - 1);
       heights.push_back(elevation(px, py));
-      colors.push_back({105, 119, 78});
+      const double edge = std::abs(px - trail(py)) + .22 * std::sin(py * 3.7 + px);
+      const double track = std::clamp((2.3 - edge) / 1.2, 0., 1.);
+      const double variation = 9 * std::sin(px * 1.2 + py) * std::cos(py * .7 - px * .4);
+      colors.push_back({uint8_t(105 + 54 * track + variation), uint8_t(119 + 12 * track + variation),
+                        uint8_t(78 + 16 * track + variation)});
     }
   auto* terrain = world.addHeightMap(samples, samples, extent, extent, 0, 0, heights);
   terrain->setName("Forest terrain");

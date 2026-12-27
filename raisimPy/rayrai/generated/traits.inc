@@ -15,6 +15,9 @@ template<> inline constexpr bool gpu_type<raisin::RayraiWindow::SynchronousMeshL
 template<> inline constexpr bool gpu_type<raisin::RayraiWindow::VisualMeshBuilder> = true;
 template<> inline constexpr bool gpu_type<raisin::SensorBatchRenderer> = true;
 template<> inline constexpr bool gpu_type<raisin::Visuals> = true;
+#if RAISIMPY_HAS_CLUSTER_LOD
+template<> inline constexpr bool value_type<OpenGLMesh::ClusterLodStats> = true;
+#endif
 template<> inline constexpr bool value_type<OpenGLMesh::GeometryDiagnostics> = true;
 template<> inline constexpr bool value_type<OpenGLMesh::MeshDiagnostics> = true;
 template<> inline constexpr bool value_type<OpenGLMesh::PreparedAttributes> = true;

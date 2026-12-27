@@ -139,6 +139,10 @@ endif()
 # pages expect them.
 set(RAISIM_DOCS_STAGE_DIR ${CMAKE_CURRENT_BINARY_DIR}/site-src)
 add_custom_target(docs_stage
+        COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_example_gallery.py
+                ExampleGalleryTest.test_every_example_page_is_listed_once
+                ExampleGalleryTest.test_every_rayrai_example_target_has_a_page
+                ExampleGalleryTest.test_tracing_examples_are_in_gallery_and_sidebar
         COMMAND ${CMAKE_COMMAND}
                 -DDOCS_SOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
                 -DREPO_ROOT=${RAISIM_DOCS_REPO_ROOT}

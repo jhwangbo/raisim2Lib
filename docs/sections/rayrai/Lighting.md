@@ -56,7 +56,7 @@ RAYRAI_EXAMPLE_CAPTURE=studio.png RAYRAI_EXAMPLE_CAPTURE_SIZE=1280x800 \
 RAYRAI_EXAMPLE_CAPTURE=studio_fog.png RAYRAI_EXAMPLE_CAPTURE_SIZE=1280x800 \
   RAYRAI_EXAMPLE_CAPTURE_START=255 ./rayrai_path_tracing --projector
 RAYRAI_EXAMPLE_CAPTURE=nested_glass.png RAYRAI_EXAMPLE_CAPTURE_SIZE=1280x800 \
-  RAYRAI_EXAMPLE_CAPTURE_START=255 ./rayrai_nested_glass
+  RAYRAI_EXAMPLE_CAPTURE_START=255 ./rayrai_nested_glass --path-tracing
 RAYRAI_EXAMPLE_CAPTURE=flat_white.png RAYRAI_EXAMPLE_CAPTURE_SIZE=1280x800 \
   RAYRAI_EXAMPLE_CAPTURE_START=511 ./rayrai_flat_white
 ```
@@ -101,7 +101,7 @@ also accept these fields. Every preset starts with path tracing disabled.
 | `pathTracingApertureRadius` | 0 | Lens radius in metres, from 0 to 1. A positive radius enables a sampled lens focused at the camera focus distance. |
 | `pathTracingSeed` | 0 | Choose a repeatable sequence from 0 to 16,777,215. |
 | `pathTracingDenoise` | true | Filter the display using depth, normals and albedo. The filter fades as samples accumulate and leaves the raw history intact. |
-| `pathTracingTextureBudgetMiB` | 128 | Allow 32 to 512 MiB for material maps and projector textures. The device storage buffer range also limits this budget. |
+| `pathTracingTextureBudgetMiB` | 128 | Allow 32 to 2,048 MiB for material maps and projector textures. The device storage buffer range also limits this budget. |
 | `pathTracingRevision` | 0 | Change this integer after editing texture pixels in place or directly changing published mesh arrays. The range is 0 to 16,777,215. |
 
 ### Accumulation and cost
@@ -268,11 +268,15 @@ uses the distance between mesh boundaries for absorption. Supply closed,
 consistently wound volumes with positive `volumeThicknessFactor` and
 use `dielectricPriority` for overlapping solids. Up to 16 media can
 overlap at a point. Use zero thickness for a thin sheet. Thickness maps
-do not change the geometry. The material atlas packs maps at up to 2,048
-pixels per side by default. Set the budget to 32 MiB to use the earlier
-1,024-pixel cap, or 512 MiB for up to 4,096 pixels on supported devices.
-The renderer reduces the side limit when required to fit all maps. A
-missing or unreadable texture produces an error. The budget covers the
+do not change the geometry. The path tracer can retain textures up to
+4,096 pixels per side. It chooses the finest common mip limit that fits,
+then uses spare capacity to restore detail in the maps that lost the most
+levels. For example, set `q.pathTracingTextureBudgetMiB = 2048;` for a
+texture-heavy offline render when the GPU has enough free memory. Check
+`viewer.pathTracingDiagnostics().textureBytes` for the actual packed size.
+The renderer reads up to 16,777,216 pixels per texture from OpenGL. Provide
+a mip chain for larger images so that a suitable level can be read.
+A missing or unreadable texture produces an error. The budget covers the
 packed maps only. Geometry, frame buffers, staging and the HDR environment
 use additional memory.
 
@@ -942,6 +946,7 @@ twice.
 auto q = viewer.getRenderQualitySettings();
 q.cameraIrradianceStrength = .65f;
 q.cameraIrradianceRadius = 2.f;
+q.cameraIrradianceSecondBounce = true;
 viewer.setSurfaceAndBounceSettings(q);
 ```
 
@@ -951,6 +956,14 @@ Strength ranges from 0 to 2 and defaults to 0. The radius is the near
 grid's horizontal half-width in metres (0.5 to 20, default 2). The far
 grid spans four times that width. Each grid has 2 × 2 × 2 probes and moves
 in discrete steps. Rayrai retains histories for up to four cameras.
+
+Set `cameraIrradianceSecondBounce` to refine both grids once the first
+captures settle. Each pass reads the complete first bounce for that grid
+while writing a separate result. Each refinement takes eight more
+eligible frames, up to six small views per frame. Light, placement or
+geometry changes interrupt refinement and take priority. A continuously
+refreshed grid therefore stays on its first bounce. This option defaults
+to false and the interactive cinematic profile enables it.
 
 The grids shift toward the viewing direction.
 Each probe uses six 12 × 12 views. The near grid first appears after eight

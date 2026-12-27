@@ -22,6 +22,10 @@ WINDOW_HEADER = WINDOW_HEADER_PATH.read_text(encoding='utf-8') if WINDOW_HEADER_
 MOUNTED_LIGHTS = 'mountedLightCount()' in WINDOW_HEADER
 PATH_TRACING = 'setPathTracingSettings(' in WINDOW_HEADER
 SCENE_LIGHTS = (SDK_ROOT / 'rayrai/include/rayrai/PointLightGrid.hpp').is_file()
+RAYRAI_HEADERS = WINDOW_HEADER_PATH.parent
+CLUSTER_LOD = (RAYRAI_HEADERS / 'Visuals.hpp').is_file() and 'clusterLodStats()' in (
+    RAYRAI_HEADERS / 'Visuals.hpp').read_text(encoding='utf-8')
+CINEMATIC = (RAYRAI_HEADERS / 'CinematicRendering.hpp').is_file()
 SHADER_CACHE = '/tmp/raisimpy-rayrai-test-shaders'
 
 
@@ -69,7 +73,13 @@ class RayraiApiTests(unittest.TestCase):
     def test_inventory_has_no_unimplemented_members(self):
         inventory = json.loads((ROOT / 'raisimPy/rayrai/coverage.json').read_text())
         self.assertEqual(hasattr(self.rr, 'GridPointLight'), SCENE_LIGHTS)
+        self.assertEqual(hasattr(self.rr, 'cinematicSettings'), CINEMATIC)
+        self.assertEqual(hasattr(self.rr.InstancedVisuals, 'clusterLodStats'), CLUSTER_LOD)
         for entry in inventory:
+            if entry.get('requires') == 'cinematic' and not CINEMATIC:
+                continue
+            if entry.get('requires') == 'cluster_lod' and not CLUSTER_LOD:
+                continue
             if entry.get('requires') == 'mounted_lights' and not MOUNTED_LIGHTS:
                 continue
             if entry.get('requires') == 'path_tracing' and not PATH_TRACING:
@@ -91,6 +101,14 @@ class RayraiApiTests(unittest.TestCase):
 
     def test_inventory_matches_sdk_headers(self):
         headers = json.loads((ROOT / 'raisimPy/rayrai/header_hashes.json').read_text())
+        if not CINEMATIC:
+            headers['rayrai/include/rayrai/RenderQuality.hpp'] = '911fd4a74122c979bedf0ba352414773fd6820e8a5b308bb02a6db994a2b324e'
+        if not CLUSTER_LOD:
+            headers.update({
+                'rayrai/include/rayrai/OpenGLMesh.hpp': 'c7b390f4d50397817130d167628aaf67b09d118ee8e7bce99cf3b7327963b3fb',
+                'rayrai/include/rayrai/RayraiWindow.hpp': 'a1dea28cce1568f4b4c8509d4b6fd63d3549b518e60d0d86059451f117d977f6',
+                'rayrai/include/rayrai/Visuals.hpp': '0701329bcf585a8488e771cd5c832ce968e83f4a55922b4596f7cd6812735483',
+            })
         if not MOUNTED_LIGHTS and not PATH_TRACING:
             headers.update(json.loads((ROOT / 'raisimPy/rayrai/v2_23_header_overrides.json').read_text()))
         if not SCENE_LIGHTS:
@@ -225,6 +243,21 @@ else:
         self.assertEqual(returns[('getRawImage', 'raisimpy.DepthCamera')], 'numpy.ndarray | None')
         self.assertEqual(returns[('getRawImage', 'raisimpy.SegmentationCamera')], images + ' | None')
         self.assertEqual(returns[('readSegmentation', None)], images)
+
+    def test_cinematic_settings(self):
+        if not hasattr(self.rr, 'cinematicSettings'):
+            self.skipTest('Linked Rayrai SDK predates the cinematic profile')
+        q = self.rr.cinematicSettings(exposureStops=-1.)
+        self.assertTrue(q.cameraIrradianceSecondBounce)
+        self.assertAlmostEqual(q.pbrExposure, .5)
+        q.cameraIrradianceSecondBounce = False
+        self.assertFalse(q.cameraIrradianceSecondBounce)
+        q = self.rr.cinematicSettings(reference=True, samples=12, apertureRadius=.01)
+        self.assertTrue(q.pathTracingEnabled)
+        self.assertEqual(q.pathTracingMaxSamples, 12)
+        self.assertAlmostEqual(q.pathTracingApertureRadius, .01)
+        with self.assertRaises(ValueError):
+            self.rr.cinematicSettings(bounces=-1)
 
     def test_path_tracing_camera_settings(self):
         tree = ast.parse((ROOT / 'raisimPy/typings/raisimpy_rayrai/__init__.pyi').read_text())
@@ -473,6 +506,12 @@ class RayraiRenderTests(unittest.TestCase):
         spec = rr.InstancedVisuals.InstanceSpec()
         spec.position = [1., 1., 1.]
         group.addInstances([spec])
+        if CLUSTER_LOD:
+            for batch in (visual, group):
+                batch.setClusterLodPixelError(1.25)
+                self.assertAlmostEqual(batch.clusterLodPixelError(), 1.25)
+                batch.resetClusterLodPixelError()
+                self.assertIsInstance(batch.clusterLodStats(), rr.OpenGLMesh.ClusterLodStats)
         v.render()
         v.removeVisualObject('python-test')
         v.removeInstancedVisuals('python-instances')

@@ -50,7 +50,7 @@
   "rayrai_lidar_pointcloud": {"kind": "rayrai", "start": 1.5},
   "rayrai_motor_operating_region": {"kind": "rayrai", "start": 1.5},
   "rayrai_flat_white": {"kind": "rayrai", "start": 0, "crop": {"trim": 0}},
-  "rayrai_nested_glass": {"kind": "rayrai", "start": 0, "crop": {"trim": 0}},
+  "rayrai_nested_glass": {"kind": "rayrai", "args": ["--path-tracing"], "start": 0, "crop": {"trim": 0}},
   "rayrai_path_tracing": {"kind": "rayrai", "start": 0, "crop": {"trim": 0}},
   "rayrai_offroad_buggy": {"crop": {"dur": 6.0, "trim": 1.0}, "every_frame": true, "fps": 60, "kind": "rayrai", "load": 240, "seconds": 10, "start": 25},
   "rayrai_pbr_material_grid": {"kind": "rayrai", "start": 1.5},

@@ -103,7 +103,8 @@ tracing_members = {
  'raisin::RenderQualitySettings': {'pathTracingEnabled', 'pathTracingSamples', 'pathTracingMaxSamples',
     'pathTracingMaxBounces', 'pathTracingApertureRadius', 'pathTracingSeed', 'pathTracingDenoise',
     'pathTracingRevision', 'pathTracingTextureBudgetMiB', 'surfaceVariation', 'surfaceDust', 'surfaceStaining',
-    'surfaceWaterline', 'surfaceFeatureSize', 'cameraIrradianceStrength', 'cameraIrradianceRadius'},
+    'surfaceWaterline', 'surfaceFeatureSize', 'cameraIrradianceStrength', 'cameraIrradianceRadius',
+    'cameraIrradianceSecondBounce'},
 }
 for group in (mounted_members, tracing_members):
  for q, names in group.items():
@@ -115,7 +116,14 @@ def needs_scene_lights(q,name):
  return q.removeprefix('raisin::').split('::')[0] in ('GridPointLight','PointLightGrid','PrecipitationCover','PrecipitationRoof') or (
     q=='raisin::RayraiWindow' and name in ('setPrecipitationRoofs','setPointLightGrid','pointLightGridSize','setWeatherAnimationTimeSeconds'))
 
+def needs_cluster_lod(q,name):
+ return q=='OpenGLMesh::ClusterLodStats' or (
+    q in ('OpenGLMesh','raisin::Visuals','raisin::InstancedVisuals') and
+    name in ('prepareClusterLod','setClusterLodPixelError','resetClusterLodPixelError','clusterLodPixelError','clusterLodStats'))
+
 def sdk_guard(q,code,name=''):
+ if needs_cluster_lod(q,name):
+  return '#if RAISIMPY_HAS_CLUSTER_LOD\n'+code+'\n#endif'
  if needs_scene_lights(q,name):
   return '#if RAISIMPY_HAS_SCENE_LIGHTS_AND_WEATHER\n'+code+'\n#endif'
  return code
@@ -151,6 +159,8 @@ def log(q,m,status,reason=''):
  coverage.append({'class':q,'name':m['name'],'kind':m['kind'],'signature':m.get('canonical',m.get('type','')),'status':status,**({'python_name':python_name(q,m)}if python_name(q,m)!=m['name']else{}),**({'reason':reason}if reason else{})})
  if m['name'] in mounted_members.get(q,()):coverage[-1]['requires']='mounted_lights'
  if m['name'] in tracing_members.get(q,()):coverage[-1]['requires']='path_tracing'
+ if needs_cluster_lod(q,m['name']):coverage[-1]['requires']='cluster_lod'
+ if m['name']=='cameraIrradianceSecondBounce':coverage[-1]['requires']='cinematic'
  if needs_scene_lights(q,m['name']):coverage[-1]['requires']='scene_lights_and_weather'
 
 for q in sorted(INTERNAL):
@@ -231,7 +241,7 @@ def emit_method(q,m,free=False):
   line=f'{target}.def({quote(python_name(q,m))}, []({", ".join(params)}) {{ {body} }}{extra});'
  else:
   line=f'{bound(q)}.'+('def_static'if static else'def')+f'({quote(python_name(q,m))}, []({", ".join(params)}) {{ {body} }}{extra});'
- definitions.append(sdk_guard(q,line,name) if q=='raisin::RayraiWindow' else line);log(q,m,'generated')
+ definitions.append(sdk_guard(q,line,name) if q=='raisin::RayraiWindow' or needs_cluster_lod(q,name) else line);log(q,m,'generated')
 
 for r in classes:
  q=r['name']
@@ -295,6 +305,8 @@ for r in records:
 
 # Keep translation units small enough for ordinary workstation builds.
 def write_group(prefix,lines,chunk):
+ # Keep optional cluster bindings together so the existing translation units stay stable.
+ lines=sorted(lines,key=lambda line:line.startswith('#if RAISIMPY_HAS_CLUSTER_LOD'))
  names=[]
  for i,start in enumerate(range(0,len(lines),chunk)):
   fn=f'{prefix}_{i:03d}';names.append(fn)

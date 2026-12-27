@@ -17,5 +17,56 @@ py::borrow<py::module_>(m).def("storeMeshPreprocessMetadata", [](Arg<const std::
 py::borrow<py::module_>(m).def("loadMeshPreprocessLods", [](Arg<const std::basic_string<char> &> a0, Arg<const std::vector<std::shared_ptr<OpenGLMesh>> &> a1, Arg<raisin::MeshPreprocessLodFlavor> a2, Arg<bool> a3) { auto state=current_state(); Guard guard(state,true); decltype(auto) n0=unwrap<const std::basic_string<char> &>(a0,state); decltype(auto) n1=unwrap<const std::vector<std::shared_ptr<OpenGLMesh>> &>(a1,state); decltype(auto) n2=unwrap<raisin::MeshPreprocessLodFlavor>(a2,state); decltype(auto) n3=unwrap<bool>(a3,state); decltype(auto) result=raisin::loadMeshPreprocessLods(n0, n1, n2, n3); return wrap(state,result); }, py::arg("canonicalKey"), py::arg("sourceMeshes"), py::arg("flavor"), py::arg("cpuOnly") = false, "\nC++: std::shared_ptr<RayraiGlobalAsset::MeshLodChain> (const std::string &, const std::vector<std::shared_ptr<OpenGLMesh>> &, MeshPreprocessLodFlavor, bool)");
 py::borrow<py::module_>(m).def("storeMeshPreprocessLods", [](Arg<const std::basic_string<char> &> a0, Arg<const std::vector<std::shared_ptr<OpenGLMesh>> &> a1, Arg<raisin::MeshPreprocessLodFlavor> a2, Arg<const raisin::RayraiGlobalAsset::MeshLodChain &> a3) { auto state=current_state(); Guard guard(state,false); decltype(auto) n0=unwrap<const std::basic_string<char> &>(a0,state); decltype(auto) n1=unwrap<const std::vector<std::shared_ptr<OpenGLMesh>> &>(a1,state); decltype(auto) n2=unwrap<raisin::MeshPreprocessLodFlavor>(a2,state); decltype(auto) n3=unwrap<const raisin::RayraiGlobalAsset::MeshLodChain &>(a3,state); decltype(auto) result=raisin::storeMeshPreprocessLods(n0, n1, n2, n3); return wrap(state,result); }, py::arg("canonicalKey"), py::arg("sourceMeshes"), py::arg("flavor"), py::arg("chain"), "\nC++: bool (const std::string &, const std::vector<std::shared_ptr<OpenGLMesh>> &, MeshPreprocessLodFlavor, const RayraiGlobalAsset::MeshLodChain &)");
 py::borrow<py::module_>(m).def("warnMeshPreprocessCacheFallbackOnce", [](Arg<const std::basic_string<char> &> a0, Arg<unsigned int> a1, Arg<const std::basic_string<char> &> a2) { auto state=current_state(); Guard guard(state,false); decltype(auto) n0=unwrap<const std::basic_string<char> &>(a0,state); decltype(auto) n1=unwrap<unsigned int>(a1,state); decltype(auto) n2=unwrap<const std::basic_string<char> &>(a2,state); raisin::warnMeshPreprocessCacheFallbackOnce(n0, n1, n2); return py::none(); }, py::arg("canonicalKey"), py::arg("code"), py::arg("detail") = std::basic_string<char>{}, "\nC++: void (const std::string &, uint32_t, const std::string &)");
+#if RAISIMPY_HAS_CLUSTER_LOD
+bound_class<Handle<OpenGLMesh>>(m, "OpenGLMesh").def("prepareClusterLod", [](Handle<OpenGLMesh>& self) { auto state=self.state; Guard guard(state);  decltype(auto) result=self.get().prepareClusterLod(); return wrap(state,result); }, "/// Build the CPU hierarchy ahead of the first clustered draw. Returns false for\n  /// unsupported layouts, invalid geometry or meshes with at most 256 triangles.\n  /// Like geometry edits, this requires exclusive access to the mesh.\nC++: bool () const");
+#endif
+#if RAISIMPY_HAS_CLUSTER_LOD
+{auto c=bound_class<OpenGLMesh::ClusterLodStats>(m.attr("OpenGLMesh"), "ClusterLodStats"); default_constructor(c);}
+#endif
+#if RAISIMPY_HAS_CLUSTER_LOD
+{auto c=bound_class<OpenGLMesh::ClusterLodStats>(m.attr("OpenGLMesh"), "ClusterLodStats"); field(c,"sourceTriangles", &OpenGLMesh::ClusterLodStats::sourceTriangles);}
+#endif
+#if RAISIMPY_HAS_CLUSTER_LOD
+{auto c=bound_class<OpenGLMesh::ClusterLodStats>(m.attr("OpenGLMesh"), "ClusterLodStats"); field(c,"triangles", &OpenGLMesh::ClusterLodStats::triangles);}
+#endif
+#if RAISIMPY_HAS_CLUSTER_LOD
+{auto c=bound_class<OpenGLMesh::ClusterLodStats>(m.attr("OpenGLMesh"), "ClusterLodStats"); field(c,"leafClusters", &OpenGLMesh::ClusterLodStats::leafClusters);}
+#endif
+#if RAISIMPY_HAS_CLUSTER_LOD
+{auto c=bound_class<OpenGLMesh::ClusterLodStats>(m.attr("OpenGLMesh"), "ClusterLodStats"); field(c,"coarseClusters", &OpenGLMesh::ClusterLodStats::coarseClusters);}
+#endif
+#if RAISIMPY_HAS_CLUSTER_LOD
+{auto c=bound_class<OpenGLMesh::ClusterLodStats>(m.attr("OpenGLMesh"), "ClusterLodStats"); field(c,"culledNodes", &OpenGLMesh::ClusterLodStats::culledNodes);}
+#endif
+#if RAISIMPY_HAS_CLUSTER_LOD
+bound_class<Handle<raisin::InstancedVisuals>>(m, "InstancedVisuals").def("setClusterLodPixelError", [](Handle<raisin::InstancedVisuals>& self, Arg<float> a0) { auto state=self.state; Guard guard(state); decltype(auto) n0=unwrap<float>(a0,state); self.get().setClusterLodPixelError(n0); return py::none(); }, py::arg("pixels"), "/// Refine source meshes with clusters and adjust the prepared foliage levels for coverage.\n  /// Zero disables these refinements while preserving batch LOD, stride and shadows.\nC++: void (float)");
+#endif
+#if RAISIMPY_HAS_CLUSTER_LOD
+bound_class<Handle<raisin::InstancedVisuals>>(m, "InstancedVisuals").def("resetClusterLodPixelError", [](Handle<raisin::InstancedVisuals>& self) { auto state=self.state; Guard guard(state);  self.get().resetClusterLodPixelError(); return py::none(); }, "/// Return to automatic cluster selection for meshes with automatic LOD enabled.\nC++: void ()");
+#endif
+#if RAISIMPY_HAS_CLUSTER_LOD
+bound_class<Handle<raisin::InstancedVisuals>>(m, "InstancedVisuals").def("clusterLodPixelError", [](Handle<raisin::InstancedVisuals>& self) { auto state=self.state; Guard guard(state);  decltype(auto) result=self.get().clusterLodPixelError(); return wrap(state,result); }, "\nC++: float () const");
+#endif
+#if RAISIMPY_HAS_CLUSTER_LOD
+bound_class<Handle<raisin::InstancedVisuals>>(m, "InstancedVisuals").def("prepareClusterLod", [](Handle<raisin::InstancedVisuals>& self) { auto state=self.state; Guard guard(state);  decltype(auto) result=self.get().prepareClusterLod(); return wrap(state,result); }, "/// Prepare eligible static source parts after loading, with exclusive mesh access.\nC++: size_t () const");
+#endif
+#if RAISIMPY_HAS_CLUSTER_LOD
+bound_class<Handle<raisin::InstancedVisuals>>(m, "InstancedVisuals").def("clusterLodStats", [](Handle<raisin::InstancedVisuals>& self) { auto state=self.state; Guard guard(state);  decltype(auto) result=self.get().clusterLodStats(); return wrap(state,result); }, "/// Color-pass triangles tested and selected by the cluster hierarchy. Excludes\n  /// batches that only select among prepared foliage levels.\nC++: OpenGLMesh::ClusterLodStats () const");
+#endif
+#if RAISIMPY_HAS_CLUSTER_LOD
+bound_class<Handle<raisin::Visuals>>(m, "Visuals").def("setClusterLodPixelError", [](Handle<raisin::Visuals>& self, Arg<float> a0) { auto state=self.state; Guard guard(state); decltype(auto) n0=unwrap<float>(a0,state); self.get().setClusterLodPixelError(n0); return py::none(); }, py::arg("pixels"), "/// Select detail per spatial cluster for opaque and alpha-tested meshes, including foliage.\n  /// By default automatic mesh LOD uses a 1 px cluster target at source level\n  /// and retains the whole-mesh levels for distant objects. A positive override\n  /// forces cluster selection instead of switching levels. Zero disables clusters.\n  /// Throws std::invalid_argument for negative or nonfinite values.\nC++: void (float)");
+#endif
+#if RAISIMPY_HAS_CLUSTER_LOD
+bound_class<Handle<raisin::Visuals>>(m, "Visuals").def("resetClusterLodPixelError", [](Handle<raisin::Visuals>& self) { auto state=self.state; Guard guard(state);  self.get().resetClusterLodPixelError(); return py::none(); }, "/// Restore the automatic cluster policy after a pixel error override.\nC++: void ()");
+#endif
+#if RAISIMPY_HAS_CLUSTER_LOD
+bound_class<Handle<raisin::Visuals>>(m, "Visuals").def("prepareClusterLod", [](Handle<raisin::Visuals>& self) { auto state=self.state; Guard guard(state);  decltype(auto) result=self.get().prepareClusterLod(); return wrap(state,result); }, "/// Prepare eligible cluster trees for the current materials, including overrides.\n  /// Run with exclusive access to these meshes. Returns the number of prepared submeshes.\nC++: size_t () const");
+#endif
+#if RAISIMPY_HAS_CLUSTER_LOD
+bound_class<Handle<raisin::Visuals>>(m, "Visuals").def("clusterLodPixelError", [](Handle<raisin::Visuals>& self) { auto state=self.state; Guard guard(state);  decltype(auto) result=self.get().clusterLodPixelError(); return wrap(state,result); }, "\nC++: float () const");
+#endif
+#if RAISIMPY_HAS_CLUSTER_LOD
+bound_class<Handle<raisin::Visuals>>(m, "Visuals").def("clusterLodStats", [](Handle<raisin::Visuals>& self) { auto state=self.state; Guard guard(state);  decltype(auto) result=self.get().clusterLodStats(); return wrap(state,result); }, "/// Clustered portions of this visual in its most recent opaque color render.\nC++: OpenGLMesh::ClusterLodStats () const");
+#endif
 }
 }
