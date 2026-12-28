@@ -147,6 +147,80 @@ workers take worlds in descending order of the previous contact count. This
 gives contact-heavy simulations a head start while keeping action, observation
 and reward rows in environment order. Set it to `False` for static assignment.
 
+### Walk on rough terrain with a temporal transformer
+
+[rsg_anymal_transformer](raisimGymTorch/env/envs/rsg_anymal_transformer)
+builds as its own native environment. Its `Environment.hpp` reuses the terrain
+physics. With the default foot scans, each student observation has 100 values.
+The privileged teacher receives the original 103, including body velocity.
+The original `rsg_anymal_terrain` PPO runner and tester are unchanged.
+
+Rebuild the Gym modules after adding this environment. For CUDA training,
+[build and install raisimDl](raisimDl/README.md#build-and-test) in the same
+virtual environment. It requires Linux, CUDA, BF16 support and Triton.
+Start with a terrain PPO actor that walks well in the terrain tester. Supply
+its `full_N.pt` with `meanN.csv` and `varN.csv` in the same directory. From
+the directory containing this README, choose a new output file for each run.
+
+```bash
+example=raisimGymTorch/env/envs/rsg_anymal_transformer
+weights=data/anymal_transformer/anymal_200.pt
+python "$example/runner.py" --teacher /path/to/full_N.pt --output "$weights"
+python "$example/tester.py" --weight "$weights" --command 1.5 0 0 --check
+python "$example/tester.py" --weight "$weights" --level 4 --command 1.5 0.3 0.5 --seconds 8 --render
+```
+
+The teacher labels actions during training. The student gradually takes
+control over the first ten rounds and then collects its own trajectories.
+Two causal attention blocks with four heads each process eight consecutive
+observations at 100 Hz. The student sees orientation, joint state, angular
+velocity, the terrain scan and the command. It cannot read the simulator's
+linear velocity. At a reset, the first observation fills that robot's entire
+window. The latest token predicts all 12 joint target offsets.
+
+Training defaults to 200 worlds, 12 simulation threads and 120 rounds.
+Each round collects 256 steps per world and makes 175 updates from replay
+with a batch of 300 histories. The 256-wide transformer uses BF16 weights
+and FP32 optimizer parameters on raisimDl. CUDA graph replay reuses
+the rollout and training operations. The runner prints the matched
+raisimDl operations, per-round timings and a mean after warmup.
+
+On CUDA the default `--schedule overlap` alternates two groups of 100.
+While the CPU steps one group, the GPU computes the other's actions.
+Both groups share the same map and have distinct seeds. Use
+`--schedule single` to compare with all 200 worlds together. CPU runs
+and odd world counts default to a single group. Use `--backend torch`
+for standard PyTorch or `--device cpu` for CPU training. Change
+`--envs`, `--threads` and `--batch` for smaller machines.
+
+The standalone checkpoint contains the student, its configuration and
+observation statistics. Testing defaults to CPU. Add `--device cuda` to
+use raisimDl inference. Earlier 128-wide checkpoints load on the PyTorch
+path, which removes the three velocity entries from their normalization.
+Omit `--command` for changing commands or use `--video turn.mp4` to record
+a new clip with Rayrai and FFmpeg.
+
+The three command values are body-frame forward and lateral speed in m/s,
+then yaw rate in rad/s. Use the teacher's training range, normally 1.0 to
+3.6 m/s forward, up to ±0.6 m/s sideways and ±1.0 rad/s yaw. Performance
+depends on the teacher and terrain. The `--check` option requires at least
+four seconds with a fixed command and fails on any reset. After a one-second
+startup, each robot's mean absolute errors must stay within 0.35 m/s,
+0.25 m/s and 0.30 rad/s respectively.
+
+```bash
+python "$example/tester.py" --benchmark --weight "$weights"
+python "$example/tester.py" --benchmark --weight "$weights" --repeat-latest
+```
+
+The benchmark runs 32 robots for four seconds on each of five command
+patterns at levels 0, 4 and 9. The second command replaces the history
+with copies of the latest observation for the same seeds and weights.
+`completed` counts trials with no reset, including during startup. Contact
+outside the feet and leaving the map both cause resets. Tracking statistics
+exclude startup and reset transitions. The latency percentiles time one
+batch of actions, including transfer to CPU, excluding physics and rendering.
+
 ### Walk on rough terrain from depth images
 
 ```bash

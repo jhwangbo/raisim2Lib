@@ -30,11 +30,10 @@ module of the same name (`from raisimGymTorch.env.bin import rsg_anymal`).
 - `raisim_gym.cpp` exposes it to Python with nanobind.
 - `RaisimGymVecEnv` (`RaisimGymVecEnv.py`) wraps the module with NumPy arrays that
   it allocates once and the C++ module fills in place.
-- `runner.py` trains: it asks the policy for the actions of all environments in
-  one forward pass, steps them with one call, and updates the policy with PPO
-  (`raisimGymTorch/algo/ppo`).
+- The PPO runners update the policy with `raisimGymTorch/algo/ppo`.
+  The transformer runner trains a student on actions from a PPO teacher.
 
-Each control step is therefore one call from Python, with an `N x A` array of
+Each simulation group steps from Python in one call, with an `N x A` array of
 actions in and `N x D` observations, `N` rewards and `N` episode ends out, whatever
 the number of environments `N`. [Batching and resource sharing](#batching-and-resource-sharing)
 explains what happens inside that call and how the environments share their
@@ -83,7 +82,7 @@ other RaiSim and rayrai installations, set `RAISIMGYM_RAISIM_ROOT` and
 
 ## Environments
 
-Three ANYmal environments come with RaisimGymTorch, from a minimal example to a
+Four ANYmal environments come with RaisimGymTorch, from a minimal example to a
 complete recipe for walking from depth images:
 
 | Environment | Task | Observation | Shared | Training |
@@ -91,11 +90,12 @@ complete recipe for walking from depth images:
 | `rsg_anymal` | run forward on flat ground | 34 robot states | robot model | 75 s |
 | `rsg_anymal_terrain` | run forward over rough terrain | 33 robot states, 35 terrain heights | robot model, terrain | 2 min |
 | `rsg_anymal_depth` | follow commands over 8 kinds of terrain | 48 robot states and command, then 270 terrain heights (teacher) or a depth image (student) | robot model, 80 terrains, render meshes | 36 + 10 min |
+| `rsg_anymal_transformer` | follow commands with a temporal transformer | eight 100-value frames, excluding body linear velocity | robot model, terrain | about 34 s after warmup |
 
-Training times are for 1000 iterations of the first two and for the teacher
-and the student of the third, on an Intel Core Ultra 7 265K (20 cores) with an
-RTX 5070. Every runner saves a checkpoint and records a video of the first
-environment every few hundred iterations (see [Evaluation videos](#evaluation-videos)).
+The first two times cover 1000 PPO iterations. The depth example includes
+teacher and student training. The transformer time covers 120 rounds of
+distillation from an existing teacher and excludes setup and compilation.
+The measurements use an Intel Core Ultra 7 265K and an RTX 5070.
 
 ### rsg_anymal: the minimal example
 
@@ -151,6 +151,36 @@ observation replaces the base height with a 7 x 5 grid of base heights above
 the terrain around the robot, turned with its heading, and an episode also ends,
 without a penalty, 1 m from the terrain edge. It trains at about 360,000 steps
 per second, against 670,000 for `rsg_anymal` on flat ground.
+
+### rsg_anymal_transformer
+
+This environment uses the same ANYmal terrain physics as the PPO example.
+It has separate observations for the student and teacher, its own
+`cfg.yaml` and a separate native module. Rebuild RaisimGymTorch, then
+install the CUDA backend using the instructions in `raisimGymTorch/raisimDl/README.md`.
+Run these commands from the directory containing the Gym setup script.
+
+```bash
+example=raisimGymTorch/env/envs/rsg_anymal_transformer
+weights=data/anymal_transformer/anymal_200.pt
+python "$example/runner.py" --teacher /path/to/full_N.pt --output "$weights"
+python "$example/tester.py" --weight "$weights" --command 1.5 0 0 --check
+python "$example/tester.py" --weight "$weights" --level 4 --command 1.5 0.3 0.5 --render
+python "$example/tester.py" --weight "$weights" --benchmark --device cuda
+```
+
+Use a trained `rsg_anymal_terrain` checkpoint with its matching mean and
+variance CSV files. The teacher labels the student's observations during
+training. The saved student runs independently. It reads eight frames at
+100 Hz, and a reset clears history for only the affected robot.
+
+CUDA training uses raisimDl and 200 worlds. The GPU calculates actions
+for one group of 100 while the CPU advances the other group. Use
+`--schedule single` to measure the same workload without overlap.
+Training also supports `--backend torch` or `--device cpu`. The tester
+uses CPU by default. Its benchmark reports trials without resets and
+command tracking errors on three terrain levels. Add `--repeat-latest`
+to measure performance with the history replaced by the current observation.
 
 ### rsg_anymal_depth: walking on rough terrain from depth images {#walking-on-rough-terrain-from-depth-images}
 

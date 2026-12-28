@@ -36,9 +36,10 @@ struct ParallelizeVisualEnvironment<
 #endif
 
 NB_MODULE(RAISIMGYM_TORCH_ENV_NAME, m) {
-  using EnvType = VectorizedEnvironment<ENVIRONMENT,
-                                        ENVIRONMENT::kStaticSchedule,
-                                        ParallelizeVisualEnvironment<ENVIRONMENT>::value>;
+  using Environment = RAISIMGYM_ENV_CLASS;
+  using EnvType = VectorizedEnvironment<Environment,
+                                        Environment::kStaticSchedule,
+                                        ParallelizeVisualEnvironment<Environment>::value>;
   py::class_<EnvType>(m, RSG_MAKE_STR(ENVIRONMENT_NAME))
     .def(py::init<std::string, std::string>(), py::arg("resourceDir"), py::arg("cfg"))
     .def("init", &EnvType::init)

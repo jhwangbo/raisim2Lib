@@ -34,7 +34,7 @@ int main(int argc, char *argv[]) {
       break;
   }
   config_str.pop_back();
-  VectorizedEnvironment<ENVIRONMENT> vecEnv(resourceDir, config_str);
+  VectorizedEnvironment<RAISIMGYM_ENV_CLASS> vecEnv(resourceDir, config_str);
 
   Yaml::Node config;
   Yaml::Parse(config, config_str);
