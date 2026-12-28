@@ -23,6 +23,8 @@ MOUNTED_LIGHTS = 'mountedLightCount()' in WINDOW_HEADER
 PATH_TRACING = 'setPathTracingSettings(' in WINDOW_HEADER
 SCENE_LIGHTS = (SDK_ROOT / 'rayrai/include/rayrai/PointLightGrid.hpp').is_file()
 RAYRAI_HEADERS = WINDOW_HEADER_PATH.parent
+QUALITY_HEADER = RAYRAI_HEADERS / 'RenderQuality.hpp'
+PATH_SAMPLING = QUALITY_HEADER.is_file() and 'pathTracingOidn' in QUALITY_HEADER.read_text(encoding='utf-8')
 CLUSTER_LOD = (RAYRAI_HEADERS / 'Visuals.hpp').is_file() and 'clusterLodStats()' in (
     RAYRAI_HEADERS / 'Visuals.hpp').read_text(encoding='utf-8')
 CINEMATIC = (RAYRAI_HEADERS / 'CinematicRendering.hpp').is_file()
@@ -82,6 +84,8 @@ class RayraiApiTests(unittest.TestCase):
                 continue
             if entry.get('requires') == 'mounted_lights' and not MOUNTED_LIGHTS:
                 continue
+            if entry.get('requires') == 'path_sampling' and not PATH_SAMPLING:
+                continue
             if entry.get('requires') == 'path_tracing' and not PATH_TRACING:
                 continue
             if entry.get('requires') == 'scene_lights_and_weather' and not SCENE_LIGHTS:
@@ -101,6 +105,11 @@ class RayraiApiTests(unittest.TestCase):
 
     def test_inventory_matches_sdk_headers(self):
         headers = json.loads((ROOT / 'raisimPy/rayrai/header_hashes.json').read_text())
+        if not PATH_SAMPLING:
+            headers.update({
+                'rayrai/include/rayrai/RayraiWindow.hpp': 'a4570a2a7c437bb8c05bd6ef705accb8becd18b91970acde2d0c1697e696442e',
+                'rayrai/include/rayrai/RenderQuality.hpp': '3198cf15ad2946ec91b452eef6d2de26ec18965d2fc88e461ecb9be449a85773',
+            })
         if not CINEMATIC:
             headers['rayrai/include/rayrai/RenderQuality.hpp'] = '911fd4a74122c979bedf0ba352414773fd6820e8a5b308bb02a6db994a2b324e'
         if not CLUSTER_LOD:
@@ -258,6 +267,19 @@ else:
         self.assertAlmostEqual(q.pathTracingApertureRadius, .01)
         with self.assertRaises(ValueError):
             self.rr.cinematicSettings(bounces=-1)
+
+    @unittest.skipUnless(PATH_SAMPLING, 'Linked SDK predates additional path sampling controls')
+    def test_path_sampling(self):
+        q = self.rr.RenderQualitySettings()
+        settings = {'pathTracingOidn': (False, True), 'pathTracingGuideGrid': (1, 4),
+                    'pathTracingAdaptiveThreshold': (0., .08), 'pathTracingEnvironmentMis': (False, True),
+                    'pathTracingLightTree': (False, True), 'pathTracingScramble': (False, True),
+                    'pathTracingGlossyFilter': (0., .18)}
+        for name, (default, value) in settings.items():
+            with self.subTest(name=name):
+                self.assertEqual(getattr(q, name), default)
+                setattr(q, name, value)
+                self.assertAlmostEqual(getattr(q, name), value)
 
     def test_path_tracing_camera_settings(self):
         tree = ast.parse((ROOT / 'raisimPy/typings/raisimpy_rayrai/__init__.pyi').read_text())

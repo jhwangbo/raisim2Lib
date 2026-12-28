@@ -14124,6 +14124,62 @@
   },
   {
     "class": "raisin::RenderQualitySettings",
+    "name": "pathTracingOidn",
+    "kind": "FieldDecl",
+    "signature": "bool",
+    "status": "manual",
+    "requires": "path_sampling"
+  },
+  {
+    "class": "raisin::RenderQualitySettings",
+    "name": "pathTracingGuideGrid",
+    "kind": "FieldDecl",
+    "signature": "int",
+    "status": "manual",
+    "requires": "path_sampling"
+  },
+  {
+    "class": "raisin::RenderQualitySettings",
+    "name": "pathTracingAdaptiveThreshold",
+    "kind": "FieldDecl",
+    "signature": "float",
+    "status": "manual",
+    "requires": "path_sampling"
+  },
+  {
+    "class": "raisin::RenderQualitySettings",
+    "name": "pathTracingEnvironmentMis",
+    "kind": "FieldDecl",
+    "signature": "bool",
+    "status": "manual",
+    "requires": "path_sampling"
+  },
+  {
+    "class": "raisin::RenderQualitySettings",
+    "name": "pathTracingLightTree",
+    "kind": "FieldDecl",
+    "signature": "bool",
+    "status": "manual",
+    "requires": "path_sampling"
+  },
+  {
+    "class": "raisin::RenderQualitySettings",
+    "name": "pathTracingScramble",
+    "kind": "FieldDecl",
+    "signature": "bool",
+    "status": "manual",
+    "requires": "path_sampling"
+  },
+  {
+    "class": "raisin::RenderQualitySettings",
+    "name": "pathTracingGlossyFilter",
+    "kind": "FieldDecl",
+    "signature": "float",
+    "status": "manual",
+    "requires": "path_sampling"
+  },
+  {
+    "class": "raisin::RenderQualitySettings",
     "name": "pathTracingTextureBudgetMiB",
     "kind": "FieldDecl",
     "signature": "int",

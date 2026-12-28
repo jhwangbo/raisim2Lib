@@ -205,6 +205,17 @@ void bind_path_tracing(py::module_& m, py::class_<WindowHandle>& window) {
       field(c, "pathTracingDenoise", &Settings::pathTracingDenoise);
       field(c, "pathTracingRevision", &Settings::pathTracingRevision);
     }
+    if constexpr (requires(Settings& q) { q.pathTracingOidn; }) {
+      if (!py::hasattr(c, "pathTracingOidn")) {
+        field(c, "pathTracingOidn", &Settings::pathTracingOidn);
+        field(c, "pathTracingGuideGrid", &Settings::pathTracingGuideGrid);
+        field(c, "pathTracingAdaptiveThreshold", &Settings::pathTracingAdaptiveThreshold);
+        field(c, "pathTracingEnvironmentMis", &Settings::pathTracingEnvironmentMis);
+        field(c, "pathTracingLightTree", &Settings::pathTracingLightTree);
+        field(c, "pathTracingScramble", &Settings::pathTracingScramble);
+        field(c, "pathTracingGlossyFilter", &Settings::pathTracingGlossyFilter);
+      }
+    }
     if constexpr (requires(Settings& q) { q.pathTracingTextureBudgetMiB; }) {
       if (!py::hasattr(c, "pathTracingTextureBudgetMiB"))
         field(c, "pathTracingTextureBudgetMiB", &Settings::pathTracingTextureBudgetMiB);

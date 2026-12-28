@@ -97,10 +97,12 @@ mounted_members = {
  'raisin::AdditionalLight': {'range'},
  'raisin::PhysicsSnapshot': {'mountedLights'},
 }
+sampling_fields = {'pathTracingOidn', 'pathTracingGuideGrid', 'pathTracingAdaptiveThreshold',
+                   'pathTracingEnvironmentMis', 'pathTracingLightTree', 'pathTracingScramble', 'pathTracingGlossyFilter'}
 tracing_members = {
  'raisin::RayraiWindow': {'setPathTracingSettings', 'pathTracingSampleCount', 'renderPathTracingExposureSample',
                          'pathTracingDiagnostics', 'setSurfaceAndBounceSettings'},
- 'raisin::RenderQualitySettings': {'pathTracingEnabled', 'pathTracingSamples', 'pathTracingMaxSamples',
+ 'raisin::RenderQualitySettings': sampling_fields | {'pathTracingEnabled', 'pathTracingSamples', 'pathTracingMaxSamples',
     'pathTracingMaxBounces', 'pathTracingApertureRadius', 'pathTracingSeed', 'pathTracingDenoise',
     'pathTracingRevision', 'pathTracingTextureBudgetMiB', 'surfaceVariation', 'surfaceDust', 'surfaceStaining',
     'surfaceWaterline', 'surfaceFeatureSize', 'cameraIrradianceStrength', 'cameraIrradianceRadius',
@@ -159,6 +161,7 @@ def log(q,m,status,reason=''):
  coverage.append({'class':q,'name':m['name'],'kind':m['kind'],'signature':m.get('canonical',m.get('type','')),'status':status,**({'python_name':python_name(q,m)}if python_name(q,m)!=m['name']else{}),**({'reason':reason}if reason else{})})
  if m['name'] in mounted_members.get(q,()):coverage[-1]['requires']='mounted_lights'
  if m['name'] in tracing_members.get(q,()):coverage[-1]['requires']='path_tracing'
+ if q=='raisin::RenderQualitySettings' and m['name'] in sampling_fields:coverage[-1]['requires']='path_sampling'
  if needs_cluster_lod(q,m['name']):coverage[-1]['requires']='cluster_lod'
  if m['name']=='cameraIrradianceSecondBounce':coverage[-1]['requires']='cinematic'
  if needs_scene_lights(q,m['name']):coverage[-1]['requires']='scene_lights_and_weather'

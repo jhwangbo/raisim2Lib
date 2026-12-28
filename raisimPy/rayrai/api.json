@@ -20970,6 +20970,62 @@
         "comment": "///< Filter the display only, never the accumulated radiance."
       },
       {
+        "name": "pathTracingOidn",
+        "kind": "FieldDecl",
+        "type": "bool",
+        "canonical": "bool",
+        "source": "bool pathTracingOidn = false",
+        "comment": "///< Use Open Image Denoise 2 on the final frame."
+      },
+      {
+        "name": "pathTracingGuideGrid",
+        "kind": "FieldDecl",
+        "type": "int",
+        "canonical": "int",
+        "source": "int pathTracingGuideGrid = 1",
+        "comment": "///< Surface guide grid side."
+      },
+      {
+        "name": "pathTracingAdaptiveThreshold",
+        "kind": "FieldDecl",
+        "type": "float",
+        "canonical": "float",
+        "source": "float pathTracingAdaptiveThreshold = 0.f",
+        "comment": "///< Relative standard error target (0 disables adaptive sampling)."
+      },
+      {
+        "name": "pathTracingEnvironmentMis",
+        "kind": "FieldDecl",
+        "type": "bool",
+        "canonical": "bool",
+        "source": "bool pathTracingEnvironmentMis = false",
+        "comment": "///< Importance sample HDR environments."
+      },
+      {
+        "name": "pathTracingLightTree",
+        "kind": "FieldDecl",
+        "type": "bool",
+        "canonical": "bool",
+        "source": "bool pathTracingLightTree = false",
+        "comment": "///< Use spatial emitter sampling."
+      },
+      {
+        "name": "pathTracingScramble",
+        "kind": "FieldDecl",
+        "type": "bool",
+        "canonical": "bool",
+        "source": "bool pathTracingScramble = false",
+        "comment": "///< Scramble and extend Sobol sampling."
+      },
+      {
+        "name": "pathTracingGlossyFilter",
+        "kind": "FieldDecl",
+        "type": "float",
+        "canonical": "float",
+        "source": "float pathTracingGlossyFilter = 0.f",
+        "comment": "///< Indirect glossy roughness floor."
+      },
+      {
         "name": "pathTracingTextureBudgetMiB",
         "kind": "FieldDecl",
         "type": "int",

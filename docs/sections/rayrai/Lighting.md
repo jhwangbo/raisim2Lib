@@ -100,9 +100,77 @@ also accept these fields. Every preset starts with path tracing disabled.
 | `pathTracingMaxBounces` | 6 | Allow 1 to 64 scattering events. A ray passing through solid glass normally needs at least two. |
 | `pathTracingApertureRadius` | 0 | Lens radius in metres, from 0 to 1. A positive radius enables a sampled lens focused at the camera focus distance. |
 | `pathTracingSeed` | 0 | Choose a repeatable sequence from 0 to 16,777,215. |
-| `pathTracingDenoise` | true | Filter the display using depth, normals and albedo. The filter fades as samples accumulate and leaves the raw history intact. |
+| `pathTracingDenoise` | true | Filter the display using depth, normals and albedo. The native filter leaves the raw history intact. |
+| `pathTracingOidn` | false | Use Open Image Denoise 2 for the finished frame when denoising is enabled. |
+| `pathTracingGuideGrid` | 1 | Trace a 1×1 to 4×4 grid for surface normals and albedo. A larger grid improves guides at thin edges and adds work when the guides are built. |
+| `pathTracingAdaptiveThreshold` | 0 | Set a relative error target from 0 to 1. Zero traces every pixel through the sample limit. |
+| `pathTracingEnvironmentMis` | false | Sample an explicit HDR environment according to brightness and solid angle. Combine the result with surface sampling using multiple importance sampling (MIS). |
+| `pathTracingLightTree` | false | Select emissive triangles according to power and distance using a spatial tree. |
+| `pathTracingScramble` | false | Scramble the Sobol sequence and extend low-discrepancy sampling to later bounces. |
+| `pathTracingGlossyFilter` | 0 | Set the strength of indirect roughness filtering from 0 to 1. Higher values can blur reflections. |
 | `pathTracingTextureBudgetMiB` | 128 | Allow 32 to 2,048 MiB for material maps and projector textures. The device storage buffer range also limits this budget. |
 | `pathTracingRevision` | 0 | Change this integer after editing texture pixels in place or directly changing published mesh arrays. The range is 0 to 16,777,215. |
+
+### Choosing settings for a still
+
+For a final image with fine geometry, start with multisampled surface
+guides. Rayrai keeps the centre ray for depth. The guides are computed
+once per accumulation and work with either denoiser.
+
+```cpp
+auto q = viewer.getRenderQualitySettings();
+q.pathTracingEnabled = true;
+q.pathTracingSamples = 4;
+q.pathTracingMaxSamples = 96;
+q.pathTracingDenoise = true;
+q.pathTracingGuideGrid = 4;
+q.pathTracingOidn = true;
+viewer.setPathTracingSettings(q);
+```
+
+The native RaiSim release includes Open Image Denoise 2.5.1 and its
+device plugins with Rayrai. Unpack the full release or use the usual
+RaiSim upgrade script. No additional download, Blender installation or
+OIDN configuration is required. Rayrai selects the device through OIDN.
+Linux ARM64 uses the CPU denoiser. Path tracing still requires a supported
+Vulkan ray-query device and driver.
+
+When deploying your own application, keep the `oidn` directory beside
+the Rayrai shared library. It is installed under `rayrai/lib/oidn` on
+Linux and macOS and `rayrai/bin/oidn` on Windows. Include the notices
+from `rayrai/share/licenses/rayrai/oidn`. Bundling the denoiser does not
+enable the Vulkan path tracer on macOS.
+
+The native filter handles progressive previews. OIDN runs
+on the completed accumulation or the final exposure sample and caches
+its result. The first use includes device initialization and the filter
+transfers image data through host memory. A missing runtime or device
+error is reported when the filter is requested. Leave `pathTracingOidn`
+off to use the built-in filter throughout.
+
+For fast previews, try an adaptive threshold of 0.08. From 32 samples
+onward Rayrai checks the estimated standard error of pixel luminance
+against the threshold times the larger of mean luminance and 0.01.
+Two consecutive passing batches stop further paths at that pixel.
+The sample counter still reports the frame budget. The GPU continues
+to dispatch work across the image. Rare bright paths can be missed.
+Adaptive stopping is disabled during motion blur exposures.
+
+Environment MIS adds shadow rays and is most useful with concentrated
+bright areas in an HDR map. Procedural skies keep their usual sampler.
+The light tree targets scenes with many local mesh lights. Its traversal
+can cost more than it saves outdoors. Compare both against the same
+camera, budget and independent high-sample reference. For faithful
+glossy reflections leave the roughness filter at zero.
+
+![Bronze, tinted glass and ceramic rendered with OIDN and 4×4 surface guides at 96 samples](../../../rsc/docs/image/rayrai_path_tracing_oidn.png)
+
+Reproduce this 960 × 540 studio render with the Rayrai benchmark target.
+The last image, `studio-96.png`, includes the final OIDN pass.
+
+```bash
+./rayrai_path_tracing_benchmark --scene=softbox --paths=16 --frames=6 --seed=0 --oidn --guide-grid=4 --series=studio
+```
 
 ### Accumulation and cost
 
@@ -123,6 +191,14 @@ Path tracing uses stratified Sobol samples for the first four bounces and
 samples visible GGX normals on glossy surfaces. For comparisons, keep the
 seed, bounce limit, total sample count and texture budget fixed. Turn off
 denoising to inspect the unfiltered estimate.
+
+With denoising enabled, a second pass starts at eight accumulated samples.
+On the last update at `pathTracingMaxSamples`, this pass uses a larger
+neighborhood to estimate smooth lighting gradients. It compares nearby
+color patterns at edges and limits smoothing on thin geometry. Allow the
+camera to reach the sample limit before saving a still. The last update
+can take longer than a progressive update. Higher sample counts can still
+help with reflections, shadow edges and fine foliage.
 
 Rayrai stores indexed geometry once per distinct mesh. Moving a rigid body
 normally updates its instance transform and refits the top-level acceleration
@@ -211,9 +287,13 @@ Material controls include specular color and strength, anisotropic GGX
 highlights, clearcoat with its own roughness and normal, fabric sheen
 and RGB thin-film iridescence. A thin glass sheet filters direct shadows
 by its color, transmission and Fresnel reflection. Solid refractors use
-the actual boundaries for bending and absorption. Analytic-light shadow
-rays travel straight, so these shadows do not solve focused caustics
-through solid glass.
+the actual boundaries for bending and absorption. The path tracer samples
+analytic lights directly for reflections on the first glass surface
+seen from air. For a directional light it also estimates the focused
+light inside the shadow of one closed glass solid. The filter scales
+with the blocking mesh, even when several objects share a medium.
+This approximation needs at least three bounces. It misses caustics
+outside the shadow and paths through overlapping lenses.
 
 Use a closed, consistently wound **single mesh instance** for subsurface
 scattering. Set `subsurfaceScatteringStrength` to mix in diffuse transport
@@ -674,6 +754,15 @@ unsigned int brdf = raisin::RayraiWindow::createSplitSumBrdfLut(128, 128);
 
 visual->setPbrEnvironment(env, irradiance, prefiltered, brdf, 1.0f);
 ```
+
+For a `.rscene` HDR background, set `flipHdrLongitude=true` on the
+`environment` record when the panorama runs in the opposite direction.
+For example, use it to match a Blender equirectangular environment with
+the same world axes. This reverses longitude around the +X direction
+and preserves latitude. The default is `false`. The sky and reflections
+that sample the scene background share this orientation. Separate PBR
+environment, irradiance and prefiltered texture files keep their own
+orientation.
 
 Use HDR environments with visible features when inspecting reflective materials. A
 featureless sky or uniform studio HDR can make it hard to tell whether reflections are
