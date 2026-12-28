@@ -113,7 +113,7 @@ class _MaskedGRU(torch.autograd.Function):
         )
 
 
-def masked_gru(x, h, keep, wi, wh, bi, bh):
+def masked_gru(x, h, keep, wi, wh, bi, bh, training=False):
     t, b, d = x.shape
     if (
         t
@@ -129,7 +129,7 @@ def masked_gru(x, h, keep, wi, wh, bi, bh):
         return _MaskedGRU.apply(x, h, keep, wi, wh, bi, bh, torch.is_grad_enabled())
     ys = []
     for i in range(t):
-        y, h = torch.gru(x[i : i + 1], h, [wi, wh, bi, bh], True, 1, 0.0, False, False, False)
+        y, h = torch.gru(x[i : i + 1], h, [wi, wh, bi, bh], True, 1, 0.0, training, False, False)
         h = h * keep[i]
         ys.append(y)
     return torch.cat(ys), h
@@ -194,6 +194,9 @@ def lower_recurrence(graph, fuse):
             or x.meta["example_value"].size(0) != len(ys)
         ):
             continue
+        if any(len(y.users) != 1 for y in ys):
+            continue
+        matched = set(calls) | set(ys) | {n.args[0] for n in calls}
         prev = h
         for i, n in enumerate(calls):
             if (
@@ -217,7 +220,10 @@ def lower_recurrence(graph, fuse):
                 keep = prev.args[1].args[0]
             if prev.args[1].args != (keep, i):
                 break
+            matched.update((hs[0], prev, prev.args[1]))
         else:
+            if not prev < cat or any(node not in matched for node in graph.nodes if first < node < cat):
+                continue
             args = (x, h, keep, *weights)
             fn = masked_gru
             target = cat
@@ -225,13 +231,17 @@ def lower_recurrence(graph, fuse):
                 head = next(iter(cat.users))
                 if (
                     is_op(head, F.linear)
+                    and cat.next is head
                     and head.args[0] == cat
                     and len(head.args) == 3
                     and head.args[2] is not None
+                    and all(isinstance(arg, Node) and arg < prev for arg in head.args[1:])
                 ):
                     fn = gru_head
                     args += head.args[1:]
                     target = head
+            if fn is masked_gru:
+                args += (first.args[6],)
             with graph.inserting_before(prev):
                 result = graph.call_function(fn, args)
                 outputs = graph.call_function(operator.getitem, (result, 0))
@@ -256,6 +266,8 @@ def lower_attention(graph, warps):
         if not is_op(q, operator.getitem) or q.args[1] != 0 or not is_op(q.args[0], "unbind"):
             continue
         unbind = q.args[0]
+        if len(unbind.args) != 1 or unbind.kwargs:
+            continue
         perm = unbind.args[0]
         if not is_op(perm, "permute"):
             continue
@@ -287,6 +299,8 @@ def lower_attention(graph, warps):
             continue
         if (
             not is_op(idx, "expand_as")
+            or len(idx.args) != 2
+            or idx.args[1] is not scatters[0].args[3]
             or not is_op(idx.args[0], "view")
             or idx.args[0].args[2:] != (1, 1, 1)
         ):
@@ -295,7 +309,20 @@ def lower_attention(graph, warps):
         if not is_op(cast, "long"):
             continue
         pos = cast.args[0]
-        if pos.meta["example_value"].dtype != torch.int32:
+        packed, keys, values, positions = (
+            n.meta.get("example_value") for n in (view.args[0], k, v, pos)
+        )
+        if any(t is None or not t.is_contiguous() or t.device != keys.device
+               for t in (keys, packed, values, positions)):
+            continue
+        if (
+            packed.shape != (keys.shape[0], 1, 768)
+            or packed.dtype != torch.bfloat16
+            or values.shape != keys.shape
+            or values.dtype != keys.dtype
+            or positions.shape != (keys.shape[0],)
+            or positions.dtype != torch.int32
+        ):
             continue
         mask = a.kwargs["attn_mask"]
         if not is_op(mask, operator.getitem) or mask.args[1] != (
@@ -326,6 +353,11 @@ def lower_attention(graph, warps):
             or not is_op(flat, "reshape")
             or flat.args[2:] != (1, 256)
         ):
+            continue
+        # The fused operation writes both caches at SDPA. Only move those
+        # writes across the mask calculation, never across another cache user.
+        allowed = {idx.args[0], idx, *scatters, mask, valid, *valid.args}
+        if any(node not in allowed for node in graph.nodes if cast < node < a):
             continue
         with graph.inserting_before(a):
             new = graph.call_function(attention, (view.args[0], k, v, pos, warps))
@@ -467,6 +499,11 @@ def feed_forward(x, w1, b1, w2, b2, res, algos):
     return res + F.linear(F.gelu(F.linear(x, w1, b1), approximate="tanh"), w2, b2)
 
 
+def single_use_chain(*nodes):
+    # Recomputing at the residual add must not cross an in-place update, even through an alias.
+    return all(left.next is right and len(left.users) == 1 for left, right in zip(nodes, nodes[1:]))
+
+
 def lower_ff(graph, algos):
     count = 0
     for add in list(graph.nodes):
@@ -484,6 +521,7 @@ def lower_ff(graph, algos):
             or len(up.args) != 3
             or up.args[2] is None
             or down.args[2] is None
+            or not single_use_chain(up, gelu, down, add)
         ):
             continue
         with graph.inserting_before(add):
@@ -573,6 +611,7 @@ def lower_proj(graph, algo):
             not is_op(linear, F.linear)
             or len(linear.args) != 3
             or linear.args[2] is None
+            or not single_use_chain(linear, add)
             or not isinstance(res, Node)
         ):
             continue

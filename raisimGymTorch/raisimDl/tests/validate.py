@@ -152,8 +152,119 @@ def check_attention():
     return tests
 
 
+@torch.no_grad()
+def check_decode_writes():
+    for mode in ("partial", "snapshot", "batch_axis", "flat", "strided", "position"):
+        def policy(x, keys, values, pos):
+            packed = x.view(3, 1, 3, 4, 64).permute(2, 0, 3, 1, 4)
+            q, k, v = packed.unbind(1) if mode == "batch_axis" else packed.unbind()
+            index = pos.long().view(3, 1, 1, 1).expand_as(k[:, :1] if mode == "partial" else k)
+            if mode == "position":
+                pos.add_(1)
+            keys.scatter_(2, index, k)
+            values.scatter_(2, index, v)
+            snapshot = keys.clone() if mode == "snapshot" else None
+            valid = torch.arange(32, device=x.device) <= pos[:, None]
+            result = torch.nn.functional.scaled_dot_product_attention(
+                q, keys, values, attn_mask=valid[:, None, None, :]
+            )
+            return result.transpose(1, 2).reshape(3, 1, 256), snapshot, keys, values
+
+        x = torch.randn(3, 1, 768, device="cuda", dtype=torch.bfloat16)
+        if mode == "flat":
+            x = x.flatten(1)
+        if mode == "strided":
+            x = x.repeat_interleave(2, dim=-1)[..., ::2]
+        pos = torch.zeros(3, dtype=torch.int32, device=x.device)
+        keys = x.new_zeros(3, 4, 32, 64)
+        values = keys.clone()
+        backend = Backend()
+        compiled = torch.compile(policy, backend=backend, fullgraph=True, dynamic=False)
+        expected = policy(x, keys.clone(), values.clone(), pos.clone())
+        torch.testing.assert_close(compiled(x, keys, values, pos), expected)
+        assert backend.counts["decode"] == 0
+
+
+@torch.no_grad()
+def check_mutation_order():
+    for mode in ("relu", "input", "hidden"):
+        def policy(x, weight, bias, residual, up, offset):
+            if mode == "hidden":
+                x = torch.nn.functional.gelu(torch.nn.functional.linear(x, up, offset), approximate="tanh")
+                x.add_(1.)
+            y = torch.nn.functional.linear(x, weight, bias)
+            if mode == "relu":
+                y.relu_()
+            if mode == "input":
+                x.add_(1.)
+            return residual + y
+
+        x = -torch.ones(4, 256, device="cuda", dtype=torch.bfloat16)
+        width = 1024 if mode == "hidden" else 256
+        args = [x.new_ones(256, width), x.new_zeros(256), x.new_zeros(x.shape),
+                x.new_ones(1024, 256), x.new_zeros(1024)]
+        backend = Backend()
+        compiled = torch.compile(policy, backend=backend, fullgraph=True, dynamic=False)
+        expected = policy(x.clone(), *args)
+        actual = compiled(x.clone(), *args)
+        torch.testing.assert_close(actual, expected)
+        assert backend.counts["ff"] == backend.counts["projection"] == 0
+
+
+def check_gru_fallback():
+    from policies import GRUPolicy
+
+    class Mutated(GRUPolicy):
+        def forward(self, x, hidden, keep):
+            y, hidden = self.gru(x[0:1], hidden)
+            hidden = hidden * keep[0]
+            y.relu_()
+            return torch.cat([y]), hidden
+
+    class EarlyRead(GRUPolicy):
+        def forward(self, x, hidden, keep):
+            y, hidden = self.gru(x[0:1], hidden)
+            result = torch.cat([y]).sum()
+            return result, hidden * keep[0]
+
+    class ScaledHead(GRUPolicy):
+        def forward(self, x, hidden, keep):
+            y, hidden = self.gru(x[0:1], hidden)
+            hidden = hidden * keep[0]
+            action = torch.nn.functional.linear(torch.cat([y]), self.head.weight * .5, self.head.bias)
+            return action, hidden
+
+    x = torch.randn(1, 4, 103, device="cuda", requires_grad=True)
+    h = x.new_zeros(1, 4, 128)
+    keep = x.new_ones(1, 4, 1)
+    for variant in (Mutated, EarlyRead):
+        model = variant(width=128).cuda().eval()
+        backend = Backend()
+        compiled = torch.compile(model, backend=backend, fullgraph=True, dynamic=False)
+        with torch.no_grad():
+            torch.testing.assert_close(compiled(x, h, keep), model(x, h, keep))
+        assert backend.counts["gru"] == 0
+
+    for training, model in [(True, GRUPolicy(width=128)), (False, ScaledHead(width=128))]:
+        model.cuda().train(training)
+        backend = Backend()
+        compiled = torch.compile(model, backend=backend, fullgraph=True, dynamic=False)
+        with torch.set_grad_enabled(training):
+            expected = model(x, h, keep)
+            actual = compiled(x, h, keep)
+            assert backend.counts["gru"] == 1
+            torch.testing.assert_close(actual, expected)
+            if training:
+                torch.testing.assert_close(
+                    torch.autograd.grad(actual[0].sum(), x), torch.autograd.grad(expected[0].sum(), x)
+                )
+
+
 if __name__ == "__main__":
     configure()
+    check_decode_writes()
+    check_mutation_order()
+    check_gru_fallback()
     report = {}
     for b in [100, 256]:
         for case in ("gru", "transformer"):
