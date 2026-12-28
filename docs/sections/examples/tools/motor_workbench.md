@@ -10,6 +10,17 @@ On a phone, tap **Design** to edit the motor and **View motor** to return.
 Use the view menu beside **Design** to select **Flux density**. In landscape,
 tap **Chart** to see the plot when it no longer fits below the motor.
 
+## Run the SDK example
+
+From the raisim2Lib root, install the Python dependencies and open the same
+workbench in a native Rayrai window. The first run compiles the interface.
+See the [desktop prerequisites](../../MotorWorkbench.md#launch-on-desktop).
+
+```sh
+python -m pip install -r examples/motor_workbench/requirements.txt
+python -B -m examples.motor_workbench
+```
+
 ## Compare windings and torque
 
 1. In **Edit → Shape**, select 12 stator slots. Compare 10 and 14 poles in the

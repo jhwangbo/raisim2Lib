@@ -42,18 +42,22 @@ your device.
 
 ## Launch on desktop
 
-Run these commands **in the RaiSim source checkout**, with Python 3.10 or newer
-in a virtual environment. The source tool is separate from the binary SDK.
+The example lives in `examples/motor_workbench` in raisim2Lib. The browser and
+desktop versions share the Python solvers and the C++ Rayrai interface.
+The source download includes both versions. To use it with an existing SDK,
+extract the archive at the SDK root or set `RAISIM_SDK` to the SDK directory.
+
+Run these commands from the root containing `examples`, using Python 3.10 or
+newer in a virtual environment.
 
 ```sh
-python -m pip install -r tools/motor_workbench/requirements.txt
-python -B -m tools.motor_workbench
+python -m pip install -r examples/motor_workbench/requirements.txt
+python -B -m examples.motor_workbench
 ```
 
 The command opens a native Rayrai window. It requires a desktop OpenGL context,
 CMake 3.20+, a C++20 toolchain (Clang 20 on Linux), Python development headers
-and the SDK checkout with Rayrai, SDL2 and bundled nanobind. By default it
-uses the sibling `../raisim2Lib`. Set `RAISIM_SDK` to use another checkout.
+and the SDK with Rayrai, SDL2 and bundled nanobind.
 The controls use [Uicons by Flaticon](https://www.flaticon.com/uicons).
 The launcher builds the renderer in the user cache. Set `RAISIM_MOTOR_BUILD`
 to use a prebuilt native module from the same Python environment.
@@ -65,9 +69,8 @@ solver step may finish before cancellation completes.
 
 The 3D thermal study invokes `raisim_fem_mesher` in deterministic mode. Set
 `RAISIM_FEM_MESHER` to the absolute executable path to override discovery.
-The tool checks the matching source-tree prebuilt, a sibling SDK's
-`raisim/bin` and then PATH. For a custom build, follow
-`third_party/fem_mesher/README.md` in the source tree. To run only the electromagnetic
+The tool checks the SDK's `raisim/bin` directory and then PATH.
+To run only the electromagnetic
 study, clear **Heat → 3D thermal solve** and solve again.
 
 ## Choose a geometry source
@@ -193,7 +196,7 @@ one STEP or IGES assembly and no complete STL drawing opens the
 On desktops without a system folder picker, navigate to the directory
 in the workbench and click **Open selection**. You can also drop the
 directory onto the window or run
-`python -B -m tools.motor_workbench --open "motor drawing"`.
+`python -B -m examples.motor_workbench --open "motor drawing"`.
 Keep the exported binary STL files in millimetres in the same coordinate
 system, with the shaft along Z. Provide one file for each active region.
 
@@ -361,7 +364,7 @@ percentage and distribute current uniformly over the slot.
 ### STEP and IGES
 
 Choose **CAD**, drag a local file onto the window or use
-`python -B -m tools.motor_workbench --open motor.step`. The RaiSim
+`python -B -m examples.motor_workbench --open motor.step`. The RaiSim
 mesher reads STEP, STP, IGES and IGS solids. The assembly view displays
 the native surface tessellation with a requested tolerance of 0.01 mm.
 Imported geometry is never fitted to a template.
@@ -769,20 +772,20 @@ evolution and torque ripple.
 ## Batch studies and checks
 
 ```sh
-python -B -m tools.motor_workbench --open motor.json
-python -B -m tools.motor_workbench --view field --capture field.png
-python -B -m tools.motor_workbench --section "Pear pocket" --slots 15 --poles 16
-python -B -m tools.motor_workbench --template "Classic shoe" --slots 21 --poles 22 --span 1 --output solution.json
-python -B -m tools.motor_workbench --example "Surface PMSM" --output surface.json
-python -B -m tools.motor_workbench --solve motor.json --no-heat
-python -B -m unittest discover -s test/fem -p test_motor_workbench.py
-python -B -m benchmark.motor_workbench --cad
-python -B -m benchmark.motor_workbench --drawing
-python -B -m benchmark.motor_workbench --poles
-python -B -m benchmark.motor_workbench --picker
-python -B -m benchmark.motor_workbench --sections
-python -B -m benchmark.motor_workbench --all
-python -B -m benchmark.motor_workbench --rayrai --repetitions 20
+python -B -m examples.motor_workbench --open motor.json
+python -B -m examples.motor_workbench --view field --capture field.png
+python -B -m examples.motor_workbench --section "Pear pocket" --slots 15 --poles 16
+python -B -m examples.motor_workbench --template "Classic shoe" --slots 21 --poles 22 --span 1 --output solution.json
+python -B -m examples.motor_workbench --example "Surface PMSM" --output surface.json
+python -B -m examples.motor_workbench --solve motor.json --no-heat
+python -B -m unittest discover -s examples/motor_workbench/tests -p test_motor_workbench.py
+python -B -m examples.motor_workbench.benchmark --cad
+python -B -m examples.motor_workbench.benchmark --drawing
+python -B -m examples.motor_workbench.benchmark --poles
+python -B -m examples.motor_workbench.benchmark --picker
+python -B -m examples.motor_workbench.benchmark --sections
+python -B -m examples.motor_workbench.benchmark --all
+python -B -m examples.motor_workbench.benchmark --rayrai --repetitions 20
 ```
 
 Use `--section` to preview a profile in Rayrai or override the section of

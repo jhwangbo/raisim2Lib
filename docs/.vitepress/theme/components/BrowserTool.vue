@@ -12,6 +12,9 @@ const source = withBase(`/web-examples/${pages[props.tool]}`)
       Open the {{ title.toLowerCase() }}
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
     </a>
+    <a v-if="tool === 'motor'" :href="withBase('/web-examples/motor-source.zip')" download>
+      Download example source (ZIP)
+    </a>
     <span class="browser-tool-note">Opens full screen and runs locally on your GPU.</span>
   </div>
 </template>

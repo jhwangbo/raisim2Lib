@@ -36,6 +36,19 @@ raisim_env.bat
 
 The Windows scripts prepend the installed RaiSim and rayrai `bin` and `lib` directories to `Path`.
 
+## Motor Workbench example
+
+[Motor Workbench](examples/motor_workbench/README.md) uses Rayrai to display
+motor geometry, magnetic fields and thermal results. From the SDK root, run
+
+```sh
+python -m pip install -r examples/motor_workbench/requirements.txt
+python -B -m examples.motor_workbench
+```
+
+The first launch builds the native UI. See the [workbench guide](docs/sections/MotorWorkbench.md)
+for prerequisites, browser access and batch solves.
+
 ## Build Examples With CMake
 
 `RAISIM_EXAMPLE` is enabled by default, but the flag is shown explicitly in the commands below. CMake downloads `RAISIM_VERSION` when the package in this checkout is missing or has a different version.
