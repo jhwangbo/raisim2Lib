@@ -11,6 +11,7 @@
 #include <vector>
 
 #include <nanobind/stl/array.h>
+#include <nanobind/stl/optional.h>
 
 #include "raisim/World.hpp"
 #include "raisim/sensors/SensorSet.hpp"
@@ -40,6 +41,15 @@ std::vector<raisim::Vec<3>> ndarray_to_vec3_list(const NDArray &array) {
     std::vector<raisim::Vec<3>> out;
     raisimpy::copyPoints(array, out);
     return out;
+}
+
+template <typename Lidar>
+bool missingLidarReturn(const Lidar &lidar, size_t index) {
+    if constexpr (requires { lidar.getCaptureScan(); }) {
+        const auto &scan = lidar.getCaptureScan();
+        return index < scan.size() && scan[index].e().isZero(0.);
+    }
+    return false;
 }
 
 }  // namespace
@@ -472,22 +482,27 @@ void init_sensors(py::module_ &m) {
         }, py::arg("worldTime"), "Advance the head to worldTime; returns the yaw columns swept.")
         .def("applyReturnModel", [](raisim::SpinningLidar &self,
                                     const std::vector<raisim::SensorSurfaceSample> &surfaces) {
-            for (const auto &surface : surfaces)
-                if (surface.material == nullptr)
-                    throw std::invalid_argument("every SensorSurfaceSample needs a material");
+            for (size_t i = 0; i < surfaces.size(); ++i) {
+                if (!surfaces[i].material && !missingLidarReturn(self, i))
+                    throw std::invalid_argument("each nonzero lidar return needs a material");
+            }
             raisingFatal([&] { self.applyReturnModel(surfaces); });
         }, py::arg("surfaces"),
            "REFLECTANCE return stage on the capture scan: one SensorSurfaceSample per point.")
         .def("applyReturnModel", [](raisim::SpinningLidar &self, const InputArray<double> &cosIncidence,
-                                    const std::vector<raisim::SensorMaterialProperties> &materials) {
+                                    const std::vector<std::optional<raisim::SensorMaterialProperties>> &materials) {
             if (materials.size() != cosIncidence.size())
                 throw std::invalid_argument("applyReturnModel needs one material per cosine");
             std::vector<raisim::SensorSurfaceSample> surfaces(materials.size());
-            for (size_t i = 0; i < surfaces.size(); ++i)
-                surfaces[i] = raisim::SensorSurfaceSample{cosIncidence.data()[i], &materials[i]};
+            for (size_t i = 0; i < surfaces.size(); ++i) {
+                if (!materials[i] && !missingLidarReturn(self, i))
+                    throw std::invalid_argument("each nonzero lidar return needs a material");
+                surfaces[i] = raisim::SensorSurfaceSample{
+                    cosIncidence.data()[i], materials[i] ? &*materials[i] : nullptr};
+            }
             raisingFatal([&] { self.applyReturnModel(surfaces); });
         }, py::arg("cosIncidence"), py::arg("materials"),
-           "REFLECTANCE return stage from per-point |cos(incidence)| and sensor materials.");
+           "REFLECTANCE return stage from per-point |cos(incidence)| and sensor materials. Pass None for misses.");
     raisimpy::bindCaptureDelivery(lidar);
 #if RAISIMPY_HAS_WRENCH_SENSORS
     init_wrench_sensors(m);

@@ -68,12 +68,13 @@ int main(int argc, char* argv[]) {
       /// 32 x 512 rays per scan
       world.rayTestLidar(identity, sensor, 0.0, 2.0 * M_PI / 512, 512, -0.35, 0.02, 32, 0.0, 30.0,
                          size_t(-10), size_t(-10), raisim::CollisionGroup(-1), hits);
-      scan->position.resize(hits.size());
-      scan->color.resize(hits.size());
-      for (size_t i = 0; i < hits.size(); ++i) {
-        scan->position[i] = hits[i] + sensor;
-        const double shade = std::min(1.0, hits[i].norm() / 20.0);
-        scan->color[i] = {1.0 - shade, 0.4 + 0.6 * shade, 1.0, 1.0};
+      scan->position.clear();
+      scan->color.clear();
+      for (const auto& hit : hits) {
+        if (hit.squaredNorm() == 0.) continue;
+        scan->position.push_back(hit + sensor);
+        const double shade = std::min(1.0, hit.norm() / 20.0);
+        scan->color.push_back({1.0 - shade, 0.4 + 0.6 * shade, 1.0, 1.0});
       }
 
       /// a single ray sweeps the scene from above

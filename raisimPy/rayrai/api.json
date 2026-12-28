@@ -20974,7 +20974,7 @@
         "kind": "FieldDecl",
         "type": "bool",
         "canonical": "bool",
-        "source": "bool pathTracingOidn = false",
+        "source": "bool pathTracingOidn = true",
         "comment": "///< Use Open Image Denoise 2 on the final frame."
       },
       {
@@ -31833,6 +31833,31 @@
     ]
   },
   {
+    "name": "raisin::PhysicsSnapshot::LightMount",
+    "kind": "StructDecl",
+    "file": "rayrai/include/rayrai/PhysicsSnapshot.hpp",
+    "line": 145,
+    "public": true,
+    "members": [
+      {
+        "name": "object",
+        "kind": "FieldDecl",
+        "type": "size_t",
+        "canonical": "unsigned long",
+        "source": "size_t object",
+        "comment": ""
+      },
+      {
+        "name": "body",
+        "kind": "FieldDecl",
+        "type": "size_t",
+        "canonical": "unsigned long",
+        "source": "size_t body",
+        "comment": ""
+      }
+    ]
+  },
+  {
     "name": "raisin::PhysicsSnapshot",
     "kind": "StructDecl",
     "file": "rayrai/include/rayrai/PhysicsSnapshot.hpp",
@@ -31966,6 +31991,22 @@
         "canonical": "std::shared_ptr<const raisim::ThermalScene>",
         "source": "std::shared_ptr<const raisim::ThermalScene> thermal",
         "comment": ""
+      },
+      {
+        "name": "LightMount",
+        "kind": "StructDecl",
+        "type": "raisin::PhysicsSnapshot::LightMount",
+        "canonical": "raisin::PhysicsSnapshot::LightMount",
+        "source": "struct LightMount {\n    size_t object;\n    size_t body;\n  }",
+        "comment": "/// Indices into objects and its links, in mountedLights order."
+      },
+      {
+        "name": "lightMounts",
+        "kind": "FieldDecl",
+        "type": "std::vector<LightMount>",
+        "canonical": "std::vector<raisin::PhysicsSnapshot::LightMount>",
+        "source": "std::vector<LightMount> lightMounts",
+        "comment": ""
       }
     ]
   },
@@ -31973,7 +32014,7 @@
     "name": "raisin::PhysicsSnapshotCapture",
     "kind": "ClassDecl",
     "file": "rayrai/include/rayrai/PhysicsSnapshot.hpp",
-    "line": 150,
+    "line": 156,
     "public": true,
     "members": [
       {
@@ -53185,6 +53226,21 @@
         "resultcanonical": "raisin::GeometryRefractionDiagnostics",
         "static": false,
         "const": true,
+        "deleted": false,
+        "default_ctor": false,
+        "args": []
+      },
+      {
+        "name": "initializePathTracing",
+        "kind": "CXXMethod",
+        "type": "bool ()",
+        "canonical": "bool ()",
+        "source": "bool initializePathTracing()",
+        "comment": "/// Try to initialize Vulkan ray queries in the current GL context without changing the render mode.",
+        "result": "bool",
+        "resultcanonical": "bool",
+        "static": false,
+        "const": false,
         "deleted": false,
         "default_ctor": false,
         "args": []

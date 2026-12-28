@@ -49,6 +49,8 @@ class ForceDeviceTests(unittest.TestCase):
         robot.setLights([light])
         index = robot.getLightIndex("beam")
         self.assertEqual(index, 0)
+        if hasattr(robot, "getLightBodyIndex"):
+            self.assertEqual(robot.getLightBodyIndex(index), 0)
         robot.setLightEnabled("beam", False)
         robot.setLightColor(index, [0.5, 0.6, 0.7])
         robot.setLightIntensity("beam", 2.)

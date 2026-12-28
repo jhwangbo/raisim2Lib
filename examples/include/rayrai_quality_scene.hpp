@@ -16,7 +16,7 @@
 #include "rayrai/BeveledMesh.hpp"
 #include "rayrai/CameraRig.hpp"
 #include "rayrai/RoboticsMaterials.hpp"
-#include "rayrai/example_common.hpp"
+#include "rayrai_realtime.hpp"
 
 namespace quality_scene {
 
@@ -110,14 +110,15 @@ class Scene {
 };
 
 template <typename Build>
-int run(int argc, char** argv, const char* title, Build build, std::string_view extraUsage = {}) {
+int run(int argc, char** argv, const char* title, Build build, std::string_view extraUsage = {}, int samples = 16) {
+  raisim_examples::RealtimeRenderer renderer(argc, argv, samples, 768);
   bool baseline = false, paused = false, guided = true;
   for (int i = 1; i < argc; ++i) {
     const std::string_view arg(argv[i]);
     if (arg == "--baseline") baseline = true;
     else if (arg == "--still") paused = true;
     else {
-      std::cerr << "Usage: " << argv[0] << " [--baseline] [--still]" << extraUsage << '\n';
+      std::cerr << "Usage: " << argv[0] << " [--baseline] [--still] [--raster] [--benchmark] [--native-size] [--spp=N]" << extraUsage << '\n';
       return 2;
     }
   }
@@ -141,6 +142,7 @@ int run(int argc, char** argv, const char* title, Build build, std::string_view 
     neutral.waterScreenSpaceReflections = false;
     const auto compare = [&] {
       viewer.setRenderQualitySettings(baseline ? neutral : enhanced);
+      renderer.configure(viewer);
       if (!baseline) {
         for (const auto& panel : scene.panels) viewer.addAdditionalLight(panel);
       }
@@ -162,8 +164,7 @@ int run(int argc, char** argv, const char* title, Build build, std::string_view 
       const float dt = paused ? 0.f : app.capture.active() ? 1.f / 30.f : std::min(.1f, ImGui::GetIO().DeltaTime);
       const auto shot = animate(time, dt);
       if (guided) shot.apply(viewer.getCamera());
-      app.renderViewer(viewer);
-      app.endFrame();
+      renderer.present(app, viewer, paused);
       time += dt;
     }
   }

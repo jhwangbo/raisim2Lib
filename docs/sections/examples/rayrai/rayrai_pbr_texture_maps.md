@@ -17,6 +17,9 @@ share.
 
 ![rayrai_pbr_texture_maps example](../../../../rsc/docs/image/rayrai_pbr_texture_maps.png)
 
+On supported desktops this example uses [path tracing and OIDN](../../rayrai/Examples.md#interactive-rendering).
+Pass `--benchmark` to measure frame times or `--raster` to compare the raster view.
+
 ## Target
 
 CMake target: `rayrai_pbr_texture_maps`.

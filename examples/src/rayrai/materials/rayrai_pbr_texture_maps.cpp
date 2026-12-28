@@ -10,10 +10,11 @@
 #include "example_resources.hpp"
 #include "raisim/World.hpp"
 #include "rayrai/Visuals.hpp"
-#include "rayrai/example_common.hpp"
+#include "rayrai_realtime.hpp"
 #include "rayrai_example_compat.hpp"
 
 int main(int argc, char* argv[]) {
+  raisim_examples::RealtimeRenderer renderer(argc, argv, 28, 768);
   ExampleApp app;
   if (!app.init("rayrai_pbr_texture_maps", 1280, 720)) return -1;
 
@@ -149,6 +150,12 @@ int main(int argc, char* argv[]) {
   camera.setCameraFixedTarget(true);
   camera.setCameraFixedDistance(true);
 
+  renderer.configure(*viewer);
+  if (renderer.tracing()) {
+    viewer->setLinearHdrRenderingEnabled(true);
+    viewer->getLight().diffuse *= 2.f;
+  }
+  if (environment) viewer->setEnvironmentBackground(environment, renderer.tracing() ? .85f : .55f);
   while (!app.quit) {
     app.processEvents();
     if (app.quit) break;
@@ -162,14 +169,7 @@ int main(int argc, char* argv[]) {
     }
 
     app.beginFrame();
-    app.renderViewer(*viewer);
-    if (environment != 0) {
-      raisin::RayraiWindow::RenderOverrides overrides;
-      overrides.environmentBackgroundMap = environment;
-      overrides.environmentBackgroundExposure = 0.55f;
-      viewer->renderWithExternalCamera(viewer->getCamera(), overrides);
-    }
-    app.endFrame();
+    renderer.present(app, *viewer);
   }
 
   viewer.reset();

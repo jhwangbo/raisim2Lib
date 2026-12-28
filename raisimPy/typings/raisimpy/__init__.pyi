@@ -1151,7 +1151,7 @@ class SensorSurfaceSample:
     def cosIncidence(self, arg: float, /) -> None: ...
 
     @property
-    def material(self) -> SensorMaterialProperties: ...
+    def material(self) -> SensorMaterialProperties | None: ...
 
     @material.setter
     def material(self, arg: SensorMaterialProperties, /) -> None: ...
@@ -2208,9 +2208,9 @@ class SpinningLidar(Sensor):
         """
 
     @overload
-    def applyReturnModel(self, cosIncidence: Annotated[NDArray[numpy.float64], dict(order='C', device='cpu', writable=False)], materials: Sequence[SensorMaterialProperties]) -> None:
+    def applyReturnModel(self, cosIncidence: Annotated[NDArray[numpy.float64], dict(order='C', device='cpu', writable=False)], materials: Sequence[SensorMaterialProperties | None]) -> None:
         """
-        REFLECTANCE return stage from per-point |cos(incidence)| and sensor materials.
+        REFLECTANCE return stage from per-point |cos(incidence)| and sensor materials. Pass None for misses.
         """
 
     def commitCapture(self, acquisitionTime: float) -> None:
@@ -6206,6 +6206,7 @@ class ArticulatedSystem(Object):
     def setLights(self, lights: Sequence[LightDefinition]) -> None: ...
     def getLights(self) -> list[LightDefinition]: ...
     def getLightIndex(self, name: str) -> int: ...
+    def getLightBodyIndex(self, index: int) -> int: ...
     def getLightPose(self, index: int) -> tuple[NDArray, NDArray]: ...
     @overload
     def setLightEnabled(self, index: int, enabled: bool) -> None: ...
@@ -10092,7 +10093,7 @@ class World:
 
     def getRayCastBodies(self) -> list[World.RayCastBody]:
         """
-        Collision bodies as ray tests see them, with their poses and sensor materials. Like getObject(), each body's object belongs to the World: use it only while the World holds it.
+        Collision bodies as ray tests see them, with their poses and sensor materials. Pass None for misses. Like getObject(), each body's object belongs to the World: use it only while the World holds it.
         """
 
     def setGeodeticReference(self, reference: GeodeticReference) -> None: ...

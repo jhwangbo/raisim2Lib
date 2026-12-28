@@ -2,11 +2,14 @@
 
 ## Overview
 
-Generates animated ring point clouds to show per-point color updates and dynamic point buffer uploads.
+The rings demonstrate per-point color updates and dynamic buffer uploads. Rayrai draws the points over the denoised, path-traced ground so their colors and edges stay sharp.
 
 ## Screenshot
 
 ![rayrai_pointcloud_animation example](../../../../rsc/docs/image/rayrai_pointcloud_animation.png)
+
+On supported desktops this example uses [path tracing and OIDN](../../rayrai/Examples.md#interactive-rendering).
+Pass `--benchmark` to measure frame times or `--raster` to compare the raster view.
 
 ## Target
 

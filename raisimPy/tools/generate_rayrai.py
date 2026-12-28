@@ -22,6 +22,7 @@ GPU=set('raisin::RayraiWindow raisin::Camera raisin::Light raisin::Visuals raisi
 SPAN_ENTRY_POINTS={('raisin::InstancedVisuals','setPreparedMeshLodsFromData')}
 # Members whose native form cannot be exposed safely.
 EXCLUDED_MEMBERS={
+ ('raisin::PhysicsSnapshot','lightMounts'):'Internal indices linking lights to rolling-shutter body poses',
  ('OpenGLMesh','immutableGeometryToken'):'Internal cache identity for immutable geometry',
  ('raisin::Camera','lensRemapPlan'):'Internal lens-remap plan of the renderer',
  ('raisin::SensorBatchRenderer','lidarRangeImage'):'The renderer does not report the image size; read the scan with writeLidarToSensor() and SpinningLidar.getScan()',
@@ -29,6 +30,7 @@ EXCLUDED_MEMBERS={
 INTERNAL=set('raisin::ScopedTightPixelUnpack raisin::CloudTextures raisin::SkyAtmosphereSystem raisin::WeightedOitSystem raisin::ScreenSpaceRefractionSystem raisin::ScreenSpaceDepthCopySystem raisin::LensDropletCompositeSystem raisin::RayraiWindow::ExternalFrameCache raisin::RayraiWindow::StaticSceneLayerCache'.split())
 # Diagnostics are exposed as a dictionary by the path tracing adapter.
 INTERNAL.add('raisin::PathTracingDiagnostics')
+INTERNAL.add('raisin::PhysicsSnapshot::LightMount')
 def public(r):
  q=r['name']
  if not r.get('public',True) or q in INTERNAL or q.startswith(('rayrai_detail::','raisin::rayrai_internal::','raisim::')):return False
@@ -101,7 +103,7 @@ sampling_fields = {'pathTracingOidn', 'pathTracingGuideGrid', 'pathTracingAdapti
                    'pathTracingEnvironmentMis', 'pathTracingLightTree', 'pathTracingScramble', 'pathTracingGlossyFilter'}
 tracing_members = {
  'raisin::RayraiWindow': {'setPathTracingSettings', 'pathTracingSampleCount', 'renderPathTracingExposureSample',
-                         'pathTracingDiagnostics', 'setSurfaceAndBounceSettings'},
+                         'initializePathTracing', 'pathTracingDiagnostics', 'setSurfaceAndBounceSettings'},
  'raisin::RenderQualitySettings': sampling_fields | {'pathTracingEnabled', 'pathTracingSamples', 'pathTracingMaxSamples',
     'pathTracingMaxBounces', 'pathTracingApertureRadius', 'pathTracingSeed', 'pathTracingDenoise',
     'pathTracingRevision', 'pathTracingTextureBudgetMiB', 'surfaceVariation', 'surfaceDust', 'surfaceStaining',
@@ -162,6 +164,7 @@ def log(q,m,status,reason=''):
  if m['name'] in mounted_members.get(q,()):coverage[-1]['requires']='mounted_lights'
  if m['name'] in tracing_members.get(q,()):coverage[-1]['requires']='path_tracing'
  if q=='raisin::RenderQualitySettings' and m['name'] in sampling_fields:coverage[-1]['requires']='path_sampling'
+ if q=='raisin::RayraiWindow' and m['name']=='initializePathTracing':coverage[-1]['requires']='path_initialization'
  if needs_cluster_lod(q,m['name']):coverage[-1]['requires']='cluster_lod'
  if m['name']=='cameraIrradianceSecondBounce':coverage[-1]['requires']='cinematic'
  if needs_scene_lights(q,m['name']):coverage[-1]['requires']='scene_lights_and_weather'
@@ -261,6 +264,8 @@ for r in classes:
   if k=='FieldDecl' and n in manual.get(q,set()):
    log(q,m,'manual');continue
   if k=='FieldDecl':
+   if (q,n) in EXCLUDED_MEMBERS:
+    log(q,m,'excluded',EXCLUDED_MEMBERS[(q,n)]);continue
    if q=='raisin::RayraiWindow::ImportVisualSceneOptions' and n=='report':
     log(q,m,'excluded','Passed as an explicit report argument to importVisualScene');continue
    if q not in GPU and q!='raisin::RayraiWindow::RenderOverrides' and any(re.search(r'(?<![\w:])'+re.escape(g)+r'(?![\w:])',t) for g in GPU):

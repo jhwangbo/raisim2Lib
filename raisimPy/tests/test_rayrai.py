@@ -21,6 +21,7 @@ WINDOW_HEADER_PATH = SDK_ROOT / 'rayrai/include/rayrai/RayraiWindow.hpp'
 WINDOW_HEADER = WINDOW_HEADER_PATH.read_text(encoding='utf-8') if WINDOW_HEADER_PATH.is_file() else ''
 MOUNTED_LIGHTS = 'mountedLightCount()' in WINDOW_HEADER
 PATH_TRACING = 'setPathTracingSettings(' in WINDOW_HEADER
+PATH_INITIALIZATION = 'initializePathTracing()' in WINDOW_HEADER
 SCENE_LIGHTS = (SDK_ROOT / 'rayrai/include/rayrai/PointLightGrid.hpp').is_file()
 RAYRAI_HEADERS = WINDOW_HEADER_PATH.parent
 QUALITY_HEADER = RAYRAI_HEADERS / 'RenderQuality.hpp'
@@ -84,6 +85,8 @@ class RayraiApiTests(unittest.TestCase):
                 continue
             if entry.get('requires') == 'mounted_lights' and not MOUNTED_LIGHTS:
                 continue
+            if entry.get('requires') == 'path_initialization' and not PATH_INITIALIZATION:
+                continue
             if entry.get('requires') == 'path_sampling' and not PATH_SAMPLING:
                 continue
             if entry.get('requires') == 'path_tracing' and not PATH_TRACING:
@@ -105,6 +108,10 @@ class RayraiApiTests(unittest.TestCase):
 
     def test_inventory_matches_sdk_headers(self):
         headers = json.loads((ROOT / 'raisimPy/rayrai/header_hashes.json').read_text())
+        if "struct LightMount {" not in (SDK_ROOT / "rayrai/include/rayrai/PhysicsSnapshot.hpp").read_text(encoding="utf-8"):
+            headers['rayrai/include/rayrai/PhysicsSnapshot.hpp'] = '5cd7042c04c3848ce158c72d34678d6c691f2444b408c7cb3b460b5616a4c281'
+        if not PATH_INITIALIZATION:
+            headers['rayrai/include/rayrai/Visuals.hpp'] = '396ac941657d723478cf7ea418d0c516090ffc2f26b4a9626db4c316afbeb097'
         if not PATH_SAMPLING:
             headers.update({
                 'rayrai/include/rayrai/RayraiWindow.hpp': 'a4570a2a7c437bb8c05bd6ef705accb8becd18b91970acde2d0c1697e696442e',
@@ -271,7 +278,7 @@ else:
     @unittest.skipUnless(PATH_SAMPLING, 'Linked SDK predates additional path sampling controls')
     def test_path_sampling(self):
         q = self.rr.RenderQualitySettings()
-        settings = {'pathTracingOidn': (False, True), 'pathTracingGuideGrid': (1, 4),
+        settings = {'pathTracingOidn': (True, False), 'pathTracingGuideGrid': (1, 4),
                     'pathTracingAdaptiveThreshold': (0., .08), 'pathTracingEnvironmentMis': (False, True),
                     'pathTracingLightTree': (False, True), 'pathTracingScramble': (False, True),
                     'pathTracingGlossyFilter': (0., .18)}
@@ -797,6 +804,8 @@ class RayraiRenderTests(unittest.TestCase):
         world.addGround()
         viewer = rr.RayraiWindow(world, 96, 64, visible=False)
         try:
+            if PATH_INITIALIZATION:
+                self.assertTrue(viewer.initializePathTracing())
             sphere = viewer.addVisualSphere('exposure', .4)
             sphere.setDetectable(True)
             q = viewer.getRenderQualitySettings()

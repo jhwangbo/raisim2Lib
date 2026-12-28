@@ -4,6 +4,9 @@ Follow the highlights across the yellow shell, rubber paws and exposed joints of
 
 ![Robot Studio Portrait in the enhanced lighting mode](../../../../rsc/docs/image/rayrai_robot_portrait.png)
 
+On supported desktops this example uses [path tracing and OIDN](../../rayrai/Examples.md#interactive-rendering).
+Pass `--benchmark` to measure frame times or `--raster` to compare the raster view.
+
 ## Run
 
 From a configured `raisim2Lib` checkout, build and run the example.

@@ -78,7 +78,10 @@ int main(int argc, char** argv) {
       const auto& ori = lidar->getOrientation();
       const auto& scan = lidar->getScan();
       scans->resize(scan.size());
-      for (size_t i = 0; i < scan.size(); ++i) scans->position[i] = pos + (ori * scan[i]);
+      size_t count = 0;
+      for (const auto& point : scan)
+        if (point.squaredNorm() > 0.) scans->position[count++] = pos + (ori * point);
+      scans->resize(count);
     });
 
     {

@@ -8,6 +8,9 @@ Demonstrates custom visual primitives (sphere, box, cylinder, capsule, mesh) and
 
 ![rayrai_custom_visuals example](../../../../rsc/docs/image/rayrai_custom_visuals.png)
 
+On supported desktops this example uses [path tracing and OIDN](../../rayrai/Examples.md#interactive-rendering).
+Pass `--benchmark` to measure frame times or `--raster` to compare the raster view.
+
 ## Target
 
 CMake target: `rayrai_custom_visuals`.

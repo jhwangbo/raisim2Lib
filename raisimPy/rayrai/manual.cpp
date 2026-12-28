@@ -261,6 +261,14 @@ void bind_path_tracing(py::module_& m, py::class_<WindowHandle>& window) {
            "Accumulate one motion-blur time sample. Set poses first and supply indices from zero in order.");
       }
     }
+    if constexpr (requires(WindowHandle& view) { view.get().initializePathTracing(); }) {
+      if (!py::hasattr(window, "initializePathTracing")) {
+        window.def("initializePathTracing", [](WindowHandle& view) {
+          Guard guard(view.state);
+          return view.get().initializePathTracing();
+        });
+      }
+    }
     if (!py::hasattr(window, "pathTracingSampleCount")) {
       window.def("pathTracingSampleCount", [](WindowHandle& view) {
         Guard guard(view.state);

@@ -3,10 +3,11 @@
 
 #include "raisim/World.hpp"
 #include "rayrai/PhysicsSnapshot.hpp"
-#include "rayrai/example_common.hpp"
+#include "rayrai_realtime.hpp"
 #include "rayrai_example_compat.hpp"
 
 int main(int argc, char* argv[]) {
+  raisim_examples::RealtimeRenderer renderer(argc, argv, 36);
   ExampleApp app;
   if (!app.init("rayrai_example_instancing", 1280, 720)) return -1;
 
@@ -37,6 +38,7 @@ int main(int argc, char* argv[]) {
     }
   }
 
+  renderer.configure(*viewer);
   while (!app.quit) {
     app.processEvents();
     if (app.quit) break;
@@ -53,8 +55,7 @@ int main(int argc, char* argv[]) {
     viewer->applyPhysicsSnapshot(snapshot);
 
     app.beginFrame();
-    app.renderViewer(*viewer);
-    app.endFrame();
+    renderer.present(app, *viewer);
   }
 
   viewer.reset();

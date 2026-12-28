@@ -8,6 +8,9 @@ Renders a large grid of instanced boxes to demonstrate instancing performance an
 
 ![rayrai_instancing_grid example](../../../../rsc/docs/image/rayrai_instancing_grid.png)
 
+On supported desktops this example uses [path tracing and OIDN](../../rayrai/Examples.md#interactive-rendering).
+Pass `--benchmark` to measure frame times or `--raster` to compare the raster view.
+
 ## Target
 
 CMake target: `rayrai_instancing_grid`.

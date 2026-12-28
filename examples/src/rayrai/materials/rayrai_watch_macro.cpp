@@ -33,5 +33,5 @@ int main(int argc, char** argv) {
       const float a = -.33f + .38f * std::sin(kTau * t / 8.f);
       return raisin::CameraShot{{2.f * std::sin(a), -2.f * std::cos(a), 2.75f}, {0, 0, 0}, 37.f};
     };
-  });
+  }, {}, 54);
 }

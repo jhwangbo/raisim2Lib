@@ -392,7 +392,7 @@ void init_sensor_world(py::class_<World>& world) {
            py::arg("pitchCount"), py::arg("rangeMin"), py::arg("rangeMax"),
            py::arg("objectId") = size_t(-10), py::arg("localId") = size_t(-10),
            py::arg("collisionMask") = raisim::CollisionGroup(-1),
-           "Cast a lidar sweep; returns the hit points (N, 3) in the sensor frame.")
+           "Return one sensor-frame point per lidar ray (N, 3), with zeros for missing returns.")
       .def("rayTestLidar",
            [](World& self, const NDArray& rot, const NDArray& pos, double yawStartAngle,
               double yawIncrement, size_t yawCount, double pitchStartAngle, double pitchIncrement,
@@ -413,8 +413,8 @@ void init_sensor_world(py::class_<World>& world) {
            py::arg("collisionMask") = raisim::CollisionGroup(-1), py::kw_only(),
            py::arg("glintAngle"),
            "Cast a lidar sweep through transparent surfaces (REFLECTANCE model, selected by the "
-           "keyword glintAngle); returns the hit points (N, 3) and one SensorSurfaceSample per "
-           "point, whose materials are copies.")
+           "keyword glintAngle); returns points (N, 3) and one SensorSurfaceSample per "
+           "ray. Missing returns have zero coordinates and material None.")
       .def("getRayCastBodies",
            [](World& self) {
              std::vector<World::RayCastBody> bodies;

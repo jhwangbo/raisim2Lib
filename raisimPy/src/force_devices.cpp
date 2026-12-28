@@ -32,6 +32,10 @@ void init_force_devices(py::module_& m, py::class_<ArticulatedSystem, Object>& s
         .def_rw("castsShadows", &LightDefinition::castsShadows);
     bind_vector_property(light, "color", &LightDefinition::color);
     bind_vector_property(light, "areaSize", &LightDefinition::areaSize);
+    []<typename T>(py::class_<T, Object>& cls) {
+        if constexpr (requires { &T::getLightBodyIndex; })
+            cls.def("getLightBodyIndex", &T::getLightBodyIndex, py::arg("index"));
+    }(system);
     system
         .def("setLights", &ArticulatedSystem::setLights, py::arg("lights"))
         .def("getLights", &ArticulatedSystem::getLights, py::rv_policy::copy)

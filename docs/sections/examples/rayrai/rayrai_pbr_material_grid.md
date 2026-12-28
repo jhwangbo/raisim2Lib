@@ -12,6 +12,9 @@ Run with `--worn` to add dust, scratches, oil and streaks to the same surfaces.
 
 ![The nine samples with surface wear applied](../../../../rsc/docs/image/rayrai_pbr_material_grid_worn.png)
 
+On supported desktops this example uses [path tracing and OIDN](../../rayrai/Examples.md#interactive-rendering).
+Pass `--benchmark` to measure frame times or `--raster` to compare the raster view.
+
 ## Target
 
 CMake target: `rayrai_pbr_material_grid`.
@@ -30,5 +33,5 @@ This example renders in process with rayrai and does not need `rayrai_tcp_viewer
 ## Details
 
 - Use `--orbit` to move the camera around the samples and follow the highlights.
-- Use `--still finishes.png` to save a 48-sample render and exit.
+- Use `--still finishes.png` to save a 48-sample progressive raster capture and exit. This separate still mode bypasses the interactive renderer.
 - Use `--khronos` to load the rotating MetalRoughSpheres glTF model and compare its metallic and roughness values. The model is licensed under CC BY 4.0 and credited in [Asset Credits](../../AssetCredits.md#metal-rough-spheres).

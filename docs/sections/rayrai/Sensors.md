@@ -849,8 +849,9 @@ training observations. The GPU LiDAR scans the collision geometry, exactly like 
   precision (about 1e-5 of the range), and stores them in the sensor frame in
   the LiDAR's capture scan, applies its noise model and commits the scan at the
   sweep time, so a LiDAR with a [latency](../Sensors.md#capture-latency) delivers
-  it later. As on the CPU, rays start at the minimum range and
-  the body carrying the sensor is ignored. Pass `objectToExclude` to leave out
+  it later. As on the CPU, rays start at the sensor and ignore the body carrying it.
+  Opaque surfaces closer than the minimum range block the beam. Each swept
+  ray keeps its place in the scan, with `(0, 0, 0)` for a miss or an out-of-range hit. Pass `objectToExclude` to leave out
   every body of one more object. A LiDAR with the `REFLECTANCE` return model
   ([LiDAR returns from materials](../Sensors.md#lidar-returns-from-materials))
   casts through glass and applies the same return stage as the CPU, from the

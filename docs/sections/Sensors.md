@@ -1310,6 +1310,13 @@ raisim::writeNormalPng("000001_normal.png", width, height, normals->getNormalArr
 sensor frame. The world helper `rayTestLidar` performs one frustum-style
 broadphase for the scan, then raycasts only the candidate bodies.
 
+Each swept ray has one entry in yaw order, then pitch order. Rays that miss
+or hit outside the inclusive interval `[rangeMin, rangeMax]` return `(0, 0, 0)`.
+Skip these entries before transforming points to world coordinates.
+For example, with a minimum range of 10 cm, an opaque object 4 cm away
+blocks the beam. That ray returns `(0, 0, 0)`, even if a wall
+stands 5 m behind the sensor-facing surface.
+
 Typical robot-attached LiDAR update:
 
 ```cpp
@@ -1328,13 +1335,14 @@ const auto& R_WS = lidar->getOrientation();
 std::vector<raisim::Vec<3>> scanW;
 scanW.reserve(scanS.size());
 for (const auto& p_S : scanS) {
+  if (p_S.squaredNorm() == 0.) continue;
   scanW.push_back(p_WS + R_WS * p_S);
 }
 ```
 
 For custom scanning patterns, use `World::rayTestLidar` directly. Yaw and
 pitch are each specified as `start angle, signed increment, count`. See
-[Ray Test](./RayTest.md) for the exact signature, sampling order, compact-output behavior,
+[Ray Test](./RayTest.md) for the exact signature, sampling order, output layout,
 and performance considerations.
 
 `update()` first advances the spinning head with `advanceSweep(worldTime)`,
@@ -1377,7 +1385,7 @@ comes back:
 
 Data sheets state the detection range in this form; for an Ouster OS1, 90 m for
 a 10 % Lambertian target (`minReflectance = 0.1`, `minReflectanceRange = 90`).
-Undetected points are left out of the scan, as rays without a hit are. Each kept
+Undetected returns have zero coordinates and zero reflectivity. Each kept
 point also gets a calibrated reflectivity byte, `getReflectivity()`, parallel to
 `getScan()`, in the convention of Velodyne and Ouster sensors: 1 to 100 is
 $\rho_{\mathrm{eff}}$ in percent, and 101 to 255 encodes retroreflectors,
@@ -1402,8 +1410,8 @@ its own casts the swept rays through passing surfaces
 `SensorSurfaceSample` (the absolute cosine of the incidence angle and the
 surface's sensor material) per point before `applyNoise()`; the overload of
 `World::rayTestLidar()` with a glint angle returns these samples next to the
-points. The CPU `update()` and rayrai's GPU LiDAR share this return stage, so
-the same hits give the same returns. Each point draws one number from the
+points. Missing returns have a null material. The CPU `update()` and rayrai's GPU LiDAR share this return stage, so
+the same hits give the same returns. Each surface hit draws one number from the
 LiDAR's random stream, in scan order. World XML stores the model as
 `return_model` (0: ideal, 1: reflectance) with the attributes above.
 
@@ -1524,7 +1532,7 @@ build and sequence of captures; floating-point math can differ between platforms
 | Depth | `noiseType`, `mean`, `std`, `stdDepthSquared` | Bias in meters and Gaussian/uniform noise with standard deviation `std + stdDepthSquared * z * z`, where `z` is clean optical depth in meters. |
 | Depth | `resolution`, `dropoutProbability` | Quantization step in meters and independent per-valid-pixel dropout probability. Dropped or out-of-range measurements become NaN. |
 | LiDAR | `rangeBias`, `rangeNoiseStd`, `angularNoiseStd` | Range bias and Gaussian range noise in meters; independent Gaussian yaw and pitch errors in radians, applied to the returned sensor-frame hits. |
-| LiDAR | `resolution`, `dropoutProbability` | Range quantization in meters and independent per-hit dropout. Dropped and out-of-range hits are omitted, preserving the order of surviving hits. |
+| LiDAR | `resolution`, `dropoutProbability` | Range quantization in meters and independent per-hit dropout. Dropped and out-of-range hits become `(0, 0, 0)` in place. |
 
 The legacy `World::captureDepthCamera` has a separate, reseeded-per-capture
 noise API and uses a uniform half-range; see [Optional deterministic depth noise](#optional-deterministic-depth-noise).

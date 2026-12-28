@@ -10,10 +10,11 @@
 #include "example_resources.hpp"
 #include "raisim/World.hpp"
 #include "rayrai/PhysicsSnapshot.hpp"
-#include "rayrai/example_common.hpp"
+#include "rayrai_realtime.hpp"
 #include "rayrai_example_compat.hpp"
 
 int main(int argc, char* argv[]) {
+  raisim_examples::RealtimeRenderer renderer(argc, argv, 26);
   bool khronos = false, orbit = false, worn = false;
   std::string still;
   for (int i = 1; i < argc; ++i) {
@@ -70,6 +71,7 @@ int main(int argc, char* argv[]) {
   }
 
   int result = 0;
+  if (still.empty()) renderer.configure(*viewer);
   while (!app.quit) {
     app.processEvents();
     if (app.quit) break;
@@ -94,8 +96,7 @@ int main(int argc, char* argv[]) {
     }
 
     app.beginFrame();
-    app.renderViewer(*viewer);
-    app.endFrame();
+    renderer.present(app, *viewer, !spheres && !orbit);
   }
 
   spheres.reset();

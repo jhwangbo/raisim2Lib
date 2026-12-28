@@ -270,6 +270,7 @@ int main(int argc, char* argv[]) {
       const glm::vec4 kColor(0.f, 1.f, 0.f, 1.f);  // green
 
       for (const auto& ps : scanS) {
+        if (ps.squaredNorm() == 0.) continue;
         // sensor → world: pW = R_W * pS + t_W
         const glm::dvec3 pS(ps[0], ps[1], ps[2]);
         const glm::dvec3 pW = sensorRotW * pS + sensorPosW;

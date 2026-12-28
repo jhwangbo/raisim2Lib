@@ -10,6 +10,9 @@ Shows visual asset loading on realistic URDF assets with image textures. The
 example loads the textured ANYmal C URDF and several YCB object URDFs whose OBJ
 or DAE visual meshes reference texture image files, then renders them in rayrai.
 
+On supported desktops this example uses [path tracing and OIDN](../../rayrai/Examples.md#interactive-rendering).
+Pass `--benchmark` to measure frame times or `--raster` to compare the raster view.
+
 ## Target
 
 CMake target: `rayrai_visual_asset_support`.

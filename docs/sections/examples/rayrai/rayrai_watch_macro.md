@@ -4,6 +4,9 @@ Follow the red seconds hand across the teal dial. Pause to inspect the small cou
 
 ![Watch Close-Up in the enhanced lighting mode](../../../../rsc/docs/image/rayrai_watch_macro.png)
 
+On supported desktops this example uses [path tracing and OIDN](../../rayrai/Examples.md#interactive-rendering).
+Pass `--benchmark` to measure frame times or `--raster` to compare the raster view.
+
 ## Run
 
 From a configured `raisim2Lib` checkout, build and run the example.

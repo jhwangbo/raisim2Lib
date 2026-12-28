@@ -105,6 +105,10 @@ materials, glTF visual import, or standalone rayrai feature inspection. USD
 visual meshes can also be loaded through `RayraiWindow::addVisualMesh`; see
 [OpenUSD Loading](./OpenUSD.md) for the importer scope.
 
+The desktop examples in the **Rendering** gallery use path tracing with OIDN on
+supported hardware. See [interactive rendering](./rayrai/Examples.md#interactive-rendering)
+for the live sample counts, internal resolutions and benchmark commands.
+
 ### Non-visual examples
 
 Some examples print output or create files instead of showing a window.

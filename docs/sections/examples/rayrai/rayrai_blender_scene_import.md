@@ -104,6 +104,9 @@ The scene import is renderer-only. It does not create RaiSim collision bodies. F
 simulation scene, create simplified collision geometry separately and use the glTF scene
 for visual fidelity.
 
+The `rayrai_blue_wall_scene` example uses [real-time path tracing and OIDN](../../rayrai/Examples.md#interactive-rendering)
+on supported desktops. Use `--raster` to compare the reflection probe and shadow settings below.
+
 ## Lighting quality
 
 For authored interiors, start from the `High` or `Ultra` quality preset and tune the

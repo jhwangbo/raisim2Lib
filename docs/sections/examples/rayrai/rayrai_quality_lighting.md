@@ -2,18 +2,18 @@
 
 ## Overview
 
-Demonstrates rayrai's high-fidelity viewer controls with a reflective ground,
-FXAA, depth of field, and multiple additional light types. The main directional light
-owns the cheapest shadow map, while point lights use cube shadow maps and directional,
-spot, and area-style lights use 2D shadow maps when they are selected into the shadow
-budget. The example is intended for inspection and presentation rather than maximum
-batch data-generation throughput.
+A moving amber panel lights three objects and a plaster wall. Follow its
+reflection on the floor and look for the indirect light on the wall.
+The path tracer uses 14 samples per pixel and up to three bounces.
 
 ## Screenshot
 
 ![A moving amber panel lights a red cube, a blue sphere and a green cylinder beside a plaster wall](../../../../rsc/docs/image/rayrai_quality_lighting.png)
 
-Watch the warm light move across the wall. Run with `--direct` to disable the runtime irradiance update and compare the same scene without the bounced light.
+Pass `--direct` to limit the path tracer to one bounce. In raster mode the same option disables runtime irradiance.
+
+On supported desktops this example uses [path tracing and OIDN](../../rayrai/Examples.md#interactive-rendering).
+Pass `--benchmark` to measure frame times or `--raster` to compare the raster view.
 
 ## Target
 
@@ -30,15 +30,9 @@ Run the build-tree executable:
 On Windows, run `rayrai_quality_lighting.exe` instead.
 This example renders in process with rayrai and does not need `rayrai_tcp_viewer`.
 
-## Details
+## Raster comparison
 
-- Enables the `Ultra` render-quality preset and explicitly keeps
-  `fxaaEnabled`, `depthOfFieldEnabled`, and `reflectiveGround` on, with a
-  5 m focus distance, a broad focus range, and a conservative blur radius.
-- Adds one point light, one spotlight with inner/outer cone falloff, and one
-  area-light approximation.
-- Demonstrates the extra-light path used by authored visual scenes. Fast/Balanced
-  presets keep the default one-light path inexpensive; High/Ultra can spend more
-  budget on additional lights, shadow maps, reflection probes, and postprocessing.
-- Uses the real planar reflection path on the ground material instead of
-  placing duplicate reflection geometry.
+With `--raster`, the Ultra preset uses FXAA, planar ground reflections,
+depth of field and shadow maps. Both modes share the point light, spotlight
+and area light. The path tracer computes reflections and shadows from the
+scene geometry and disables FXAA.

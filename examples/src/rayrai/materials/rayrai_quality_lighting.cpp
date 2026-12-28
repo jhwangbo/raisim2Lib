@@ -8,10 +8,11 @@
 
 #include "raisim/World.hpp"
 #include "rayrai/PhysicsSnapshot.hpp"
-#include "rayrai/example_common.hpp"
+#include "rayrai_realtime.hpp"
 #include "rayrai_example_compat.hpp"
 
 int main(int argc, char* argv[]) {
+  raisim_examples::RealtimeRenderer renderer(argc, argv, 24, 768);
   const bool bounce = argc < 2 || std::string_view(argv[1]) != "--direct";
   ExampleApp app;
   if (!app.init("rayrai_quality_lighting", 1280, 720)) return -1;
@@ -112,6 +113,8 @@ int main(int argc, char* argv[]) {
   camera.pitch = -24.0f;
   camera.zoom = 34.0f;
 
+  renderer.configure(*viewer, bounce ? 3 : 1);
+  if (renderer.tracing()) viewer->getLight().diffuse *= 3.f;
   while (!app.quit) {
     app.processEvents();
     if (app.quit) break;
@@ -129,8 +132,7 @@ int main(int argc, char* argv[]) {
     viewer->applyPhysicsSnapshot(snapshot);
 
     app.beginFrame();
-    app.renderViewer(*viewer);
-    app.endFrame();
+    renderer.present(app, *viewer);
   }
 
   wall.reset();

@@ -5,10 +5,11 @@
 
 #include "raisim/World.hpp"
 #include "rayrai/PhysicsSnapshot.hpp"
-#include "rayrai/example_common.hpp"
+#include "rayrai_realtime.hpp"
 #include "rayrai_example_compat.hpp"
 
 int main(int argc, char* argv[]) {
+  raisim_examples::RealtimeRenderer renderer(argc, argv, 60, 896);
   ExampleApp app;
   if (!app.init("rayrai_example_pointcloud", 1280, 720)) return -1;
 
@@ -26,9 +27,10 @@ int main(int argc, char* argv[]) {
   camera.yaw = 130.0f;
   camera.pitch = -17.0f;
 
+  renderer.configure(*viewer);
   auto cloud = viewer->addPointCloud("orbit_cloud");
   if (cloud) {
-    cloud->pointSize = 3.0f;
+    cloud->pointSize = 3.f;
     cloud->setDetectable(true);
   }
 
@@ -70,8 +72,7 @@ int main(int argc, char* argv[]) {
     viewer->applyPhysicsSnapshot(snapshot);
 
     app.beginFrame();
-    app.renderViewer(*viewer);
-    app.endFrame();
+    renderer.present(app, *viewer);
   }
 
   viewer.reset();

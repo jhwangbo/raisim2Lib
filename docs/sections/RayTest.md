@@ -158,9 +158,9 @@ generated in this order:
 (yaw[1], pitch[0]), (yaw[1], pitch[1]), ...
 ```
 
-The output `scan` contains hit points in the sensor frame. It is compact:
-only rays that hit contribute a point, so a miss does not create a placeholder
-entry and indices after a miss no longer map directly to angular sample indices.
+The output `scan` contains one sensor-frame point per ray. Index
+`yawIndex * pitchCount + pitchIndex` holds the hit position or `(0, 0, 0)`
+if the ray misses or the hit is outside the inclusive range limits.
 
 ### Arguments (batched lidar scan)
 
@@ -171,8 +171,10 @@ entry and indices after a miss no longer map directly to angular sample indices.
 - `pitchStartAngle`, `pitchIncrement`, `pitchCount`: first pitch
   angle, signed pitch step, and number of pitch samples.
 - `rangeMin`, `rangeMax`: minimum and maximum sensor-relative range
-  in meters. Each collision ray starts at `rangeMin` and has length
-  `rangeMax - rangeMin`.
+  in meters. Rays start at the sensor. If the first blocking surface is
+  closer than `rangeMin`, the ray returns `(0, 0, 0)`, even when another
+  surface lies within range behind it. A hit at `rangeMin` is eligible.
+  A negative `rangeMin` extends the ray behind the sensor by that distance.
 - `objectId` / `localId`: optional self-filter (same as `rayTest`).
 - `collisionMask`: collision mask to filter which groups the rays can hit.
 - `scan`: output hit positions in the sensor frame.
@@ -183,7 +185,7 @@ entry and indices after a miss no longer map directly to angular sample indices.
 sensor-frame directions and their normalized forms for an unchanged yaw/pitch
 pattern. In a sufficiently large, spatially sparse scene it also builds
 conservative angular candidate buckets, so each ray normally checks only nearby
-bodies. The buckets are reused while the scene, sensor pose, ranges, self-filter,
+bodies. The buckets are reused while the scene, sensor pose, maximum range, self-filter,
 and collision mask are unchanged; changes to any of those inputs invalidate the
 relevant cache. Bucket bounds are conservative and every retained candidate
 still goes through an exact shape intersection. Sphere candidates use the same
@@ -192,7 +194,7 @@ contact-normal calculation. No path approximates hit positions.
 
 Dense or unsupported angular configurations automatically use the exact ray
 BVH instead. Small scenes use a scan-wide conservative cull and a compact flat
-candidate list. These fallbacks preserve the same closest-hit and compact-output
+candidate list. These fallbacks preserve the same closest-hit and output ordering
 semantics.
 
 Use the public `ray_scan_lidar` example to inspect structured scans and

@@ -90,6 +90,7 @@ int main(int argc, char* argv[]) {
 
       const glm::vec4 kColor(0.f, 1.f, 0.f, 1.f);
       for (const auto& ps : scanS) {
+        if (ps.squaredNorm() == 0.) continue;
         const glm::dvec3 pS(ps[0], ps[1], ps[2]);
         const glm::dvec3 pW = sensorRotW * pS + sensorPosW;
         lidarCloud->positions.emplace_back(glm::vec3(pW));

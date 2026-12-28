@@ -56,5 +56,5 @@ int main(int argc, char** argv) {
       const float a = -.84f + .29f * std::sin(kTau * t / 8.f);
       return raisin::CameraShot{{2.52f * std::cos(a), 2.52f * std::sin(a), .87f}, {0, 0, .305f}, 27.f};
     };
-  }, " [--anymal]");
+  }, " [--anymal]", 26);
 }

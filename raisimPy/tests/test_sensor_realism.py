@@ -468,8 +468,44 @@ class SensorRealismTest(unittest.TestCase):
         lidar.applyReturnModel([r.SensorSurfaceSample(1., material(nir=0.9)),
                                 r.SensorSurfaceSample(0.5, material(specularity=0.9))])
         lidar.commitCapture(world.getWorldTime() + 0.05)
-        self.assertEqual(lidar.getScan().shape, (1, 3))
-        np.testing.assert_array_equal(lidar.getReflectivity(), [90])
+        sdk = Path(os.environ.get("RAISIMPY_TEST_SDK_ROOT", Path(__file__).resolve().parents[2]))
+        header = sdk / "raisim/include/raisim/sensors/SpinningLidar.hpp"
+        if header.is_file() and "getCaptureScan() const" not in header.read_text(encoding="utf-8"):
+            np.testing.assert_array_equal(lidar.getScan(), [[1., 0., 0.]])
+            np.testing.assert_array_equal(lidar.getReflectivity(), [90])
+        else:
+            np.testing.assert_array_equal(lidar.getScan(), [[1., 0., 0.], [0., 0., 0.]])
+            np.testing.assert_array_equal(lidar.getReflectivity(), [90, 0])
+
+            points, samples = world.rayTestLidar(np.eye(3), np.array([0., 0., 3.]), 0., 0.4, 2,
+                                                 -1.2, 0.2, 3, 0.1, 1., glintAngle=0.035)
+            np.testing.assert_array_equal(points, np.zeros((6, 3)))
+            self.assertTrue(all(sample.material is None for sample in samples))
+            lidar.setCaptureScan(points)
+            lidar.applyReturnModel(samples)
+            lidar.commitCapture(world.getWorldTime() + 0.05)
+            np.testing.assert_array_equal(lidar.getReflectivity(), np.zeros(6))
+
+            properties.rangeNoiseStd = 0.001
+            lidar.setProperties(properties)
+            surface = material(nir=0.9)
+            mixed = np.array([[0., 0., 0.], [1., 0., 0.]])
+            def mixed_scan(*args):
+                lidar.resetNoise()
+                lidar.setCaptureScan(mixed)
+                lidar.applyReturnModel(*args)
+                lidar.applyNoise()
+                lidar.commitCapture(world.getWorldTime() + 0.05)
+                return lidar.getScan().copy()
+
+            expected = mixed_scan([r.SensorSurfaceSample(), r.SensorSurfaceSample(1., surface)])
+            np.testing.assert_array_equal(mixed_scan(np.array([0., 1.]), [None, surface]), expected)
+            expected = mixed_scan([r.SensorSurfaceSample(0., surface), r.SensorSurfaceSample(1., surface)])
+            np.testing.assert_array_equal(mixed_scan(np.array([0., 1.]), [surface, surface]), expected)
+            with self.assertRaises(ValueError):
+                mixed_scan(np.array([0., 1.]), [None, None])
+            properties.rangeNoiseStd = 0.
+            lidar.setProperties(properties)
 
         lidar.setCaptureScan(np.array([[1., 0., 0.]]))
         lidar.applyReturnModel(np.array([1.]), [material(nir=0.4)])
@@ -477,6 +513,7 @@ class SensorRealismTest(unittest.TestCase):
         np.testing.assert_array_equal(lidar.getReflectivity(), [40])
         with self.assertRaises(ValueError):
             lidar.applyReturnModel([r.SensorSurfaceSample()])
+        np.testing.assert_array_equal(lidar.getReflectivity(), [40])
         with self.assertRaises(ValueError):
             lidar.applyReturnModel(np.array([1., 1.]), [material()])
         self.assertEqual(lidar.getPendingCaptureCount(), 0)

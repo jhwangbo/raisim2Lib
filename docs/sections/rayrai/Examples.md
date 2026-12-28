@@ -5,6 +5,52 @@
 Rayrai examples are documented in [Examples](../Examples.md). Each example
 page includes a short explanation, CMake target, and build-tree usage.
 
+## Interactive rendering
+
+The **Rendering** gallery uses [path tracing and Open Image Denoise](./Lighting.md#real-time-path-tracing)
+in the desktop examples below. They require a Rayrai SDK built with Vulkan ray queries and bundled OIDN.
+With an older SDK or a GPU without Vulkan ray queries the examples use raster rendering.
+
+| Target | Paths per pixel per frame | Live rendering at the initial window size |
+| --- | ---: | ---: |
+| `rayrai_custom_visuals` | 42 | 832 × 468 |
+| `rayrai_instancing_grid` | 36 | 832 × 468 |
+| `rayrai_pbr_material_grid` | 26 | 832 × 468 |
+| `rayrai_pbr_texture_maps` | 28 | 768 × 432 |
+| `rayrai_pointcloud_animation` | 60 | 896 × 504 |
+| `rayrai_quality_lighting` | 24 | 768 × 432 |
+| `rayrai_robot_portrait` | 26 | 768 × 480 |
+| `rayrai_visual_asset_support` | 26 | 832 × 468 |
+| `rayrai_watch_macro` | 54 | 768 × 480 |
+| `rayrai_blue_wall_scene` (Blender import guide) | 6 | 608 × 380 |
+
+The defaults target a 95th-percentile frame time below 26 ms on a desktop RTX 5070.
+Each pixel uses a 2 × 2 grid of normal and albedo samples to guide OIDN at fine edges.
+The window keeps its original size. Resizing preserves the aspect ratio and caps
+the longer edge at the listed width. Smaller windows render at native resolution.
+The capture environment variables retain the requested image dimensions.
+
+Blue Wall and the stationary material grid accumulate up to 512 paths per pixel
+across frames. Press **P** in the robot portrait or watch example to pause the
+animation and get the same refinement. OIDN filters each batch. Moving the camera
+starts a new accumulation.
+
+- `--spp=N` fixes the count at 1 to 64 paths per pixel and disables further refinement.
+- `--native-size` disables the resolution cap.
+- `--raster` selects the original raster renderer.
+- `--benchmark` disables VSync, warms up for 45 frames after loading, then times
+  180 frames including simulation, rendering, denoising, buffer swap and GPU
+  completion. It changes the sampling seed each frame to prevent reuse of a
+  completed view. Compare the 95th percentile with the 26 ms budget.
+
+```bash
+./rayrai_watch_macro --benchmark
+./rayrai_watch_macro --benchmark --native-size --spp=1
+```
+
+The [visual objects server](../examples/server/visual_objects_showcase.md)
+streams data to a separate viewer. Its rendering settings belong to that viewer.
+
 ## Compare lighting
 
 Press **P** to pause any of these scenes, then **B** to compare the same frame

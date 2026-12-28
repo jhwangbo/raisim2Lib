@@ -8,10 +8,11 @@
 #include "example_resources.hpp"
 #include "raisim/World.hpp"
 #include "rayrai/PhysicsSnapshot.hpp"
-#include "rayrai/example_common.hpp"
+#include "rayrai_realtime.hpp"
 #include "rayrai_example_compat.hpp"
 
 int main(int argc, char* argv[]) {
+  raisim_examples::RealtimeRenderer renderer(argc, argv, 42);
   ExampleApp app;
   if (!app.init("rayrai_example_visuals", 1280, 720)) return -1;
 
@@ -48,6 +49,7 @@ int main(int argc, char* argv[]) {
   auto vizMesh = viewer->addVisualMesh("viz_mesh", monkeyFile, .42, .42, .42, 0.8f, 0.8f, 0.9f, 1.0f);
   vizMesh->setPosition(0., -.76, .5);
 
+  renderer.configure(*viewer);
   while (!app.quit) {
     app.processEvents();
     if (app.quit) break;
@@ -67,8 +69,7 @@ int main(int argc, char* argv[]) {
     viewer->applyPhysicsSnapshot(snapshot);
 
     app.beginFrame();
-    app.renderViewer(*viewer);
-    app.endFrame();
+    renderer.present(app, *viewer);
   }
 
   viewer.reset();

@@ -233,6 +233,7 @@ bool renderHeightmapLidar(const std::filesystem::path& out, const std::filesyste
     scene->setWorldTime(scene->getWorldTime() + scene->getTimeStep());
     lidar->update(*scene);
     for (const auto& point : lidar->getScan()) {
+      if (point.squaredNorm() == 0.) continue;
       const raisim::Vec<3> worldPoint = lidar->getOrientation() * point + lidar->getPosition();
       hits.push_back(worldPoint.e());
     }

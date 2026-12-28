@@ -24,6 +24,14 @@
     "reason": "Native renderer implementation record; may contain unmanaged GPU or context pointers"
   },
   {
+    "class": "raisin::PhysicsSnapshot::LightMount",
+    "name": "LightMount",
+    "kind": "StructDecl",
+    "signature": "raisin::PhysicsSnapshot::LightMount",
+    "status": "excluded",
+    "reason": "Native renderer implementation record; may contain unmanaged GPU or context pointers"
+  },
+  {
     "class": "raisin::RayraiWindow::ExternalFrameCache",
     "name": "ExternalFrameCache",
     "kind": "StructDecl",
@@ -8472,6 +8480,14 @@
     "status": "generated"
   },
   {
+    "class": "raisin::PhysicsSnapshot",
+    "name": "lightMounts",
+    "kind": "FieldDecl",
+    "signature": "std::vector<raisin::PhysicsSnapshot::LightMount>",
+    "status": "excluded",
+    "reason": "Internal indices linking lights to rolling-shutter body poses"
+  },
+  {
     "class": "raisin::PhysicsSnapshotCapture",
     "name": "PhysicsSnapshotCapture",
     "kind": "CXXConstructor",
@@ -11382,6 +11398,14 @@
     "kind": "CXXMethod",
     "signature": "raisin::GeometryRefractionDiagnostics () const",
     "status": "generated"
+  },
+  {
+    "class": "raisin::RayraiWindow",
+    "name": "initializePathTracing",
+    "kind": "CXXMethod",
+    "signature": "bool ()",
+    "status": "manual",
+    "requires": "path_initialization"
   },
   {
     "class": "raisin::RayraiWindow",

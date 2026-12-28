@@ -15,7 +15,7 @@
 #include "example_resources.hpp"
 #include "raisim/World.hpp"
 #include "rayrai/Visuals.hpp"
-#include "rayrai/example_common.hpp"
+#include "rayrai_realtime.hpp"
 
 namespace {
 
@@ -106,7 +106,8 @@ void lookAt(raisin::Camera& camera, const SceneDescription& scene) {
 
 }  // namespace
 
-int main(int, char* argv[]) {
+int main(int argc, char* argv[]) {
+  raisim_examples::RealtimeRenderer renderer(argc, argv, 6, 608);
   const std::filesystem::path scenePath = exampleRscPath(argv[0], "rayrai/blue_wall/blue_wall.rscene");
   SceneDescription description;
   std::string sceneError;
@@ -194,28 +195,33 @@ int main(int, char* argv[]) {
     return 1;
   }
   scene->setPbrEnvironment(environment, irradiance, prefiltered, brdf, 0.24f);
-  raisin::RayraiWindow::ReflectionProbeCaptureSettings probeSettings;
-  probeSettings.resolution = 64;
-  probeSettings.doShadows = false;
-  probeSettings.drawCoordinateFrames = false;
-  probeSettings.drawPointClouds = false;
-  probeSettings.drawVisualizationObjects = true;
-  probeSettings.includeEnvironmentBackground = true;
-  probeSettings.environmentBackgroundMap = environment;
-  probeSettings.environmentBackgroundExposure = 0.24f;
-  const glm::vec3 probePosition{0.0f, -1.85f, 1.25f};
-  const unsigned int roomMap = viewer->captureReflectionProbeCubemap(probePosition, probeSettings);
-  if (roomMap) {
-    raisin::RayraiWindow::ReflectionProbe probe;
-    probe.position = probePosition;
-    probe.radius = 4.0f;
-    probe.environmentMap = environment;
-    probe.irradianceMap = irradiance;
-    probe.prefilteredEnvironmentMap = roomMap;
-    probe.brdfLut = brdf;
-    probe.strength = 0.24f;
-    viewer->addReflectionProbe(probe);
-    viewer->applyNearestReflectionProbe(*scene, probePosition);
+  renderer.configure(*viewer);
+  if (renderer.tracing()) {
+    viewer->setEnvironmentBackground(environment, .24f);
+  } else {
+    raisin::RayraiWindow::ReflectionProbeCaptureSettings probeSettings;
+    probeSettings.resolution = 64;
+    probeSettings.doShadows = false;
+    probeSettings.drawCoordinateFrames = false;
+    probeSettings.drawPointClouds = false;
+    probeSettings.drawVisualizationObjects = true;
+    probeSettings.includeEnvironmentBackground = true;
+    probeSettings.environmentBackgroundMap = environment;
+    probeSettings.environmentBackgroundExposure = 0.24f;
+    const glm::vec3 probePosition{0.0f, -1.85f, 1.25f};
+    const unsigned int roomMap = viewer->captureReflectionProbeCubemap(probePosition, probeSettings);
+    if (roomMap) {
+      raisin::RayraiWindow::ReflectionProbe probe;
+      probe.position = probePosition;
+      probe.radius = 4.0f;
+      probe.environmentMap = environment;
+      probe.irradianceMap = irradiance;
+      probe.prefilteredEnvironmentMap = roomMap;
+      probe.brdfLut = brdf;
+      probe.strength = 0.24f;
+      viewer->addReflectionProbe(probe);
+      viewer->applyNearestReflectionProbe(*scene, probePosition);
+    }
   }
 
   auto& camera = viewer->getCamera();
@@ -227,8 +233,7 @@ int main(int, char* argv[]) {
     world->integrate();
     app.processEvents();
     app.beginFrame();
-    app.renderViewer(*viewer);
-    app.endFrame();
+    renderer.present(app, *viewer, true);
   }
   viewer.reset();
   app.shutdown();

@@ -101,7 +101,7 @@ also accept these fields. Every preset starts with path tracing disabled.
 | `pathTracingApertureRadius` | 0 | Lens radius in metres, from 0 to 1. A positive radius enables a sampled lens focused at the camera focus distance. |
 | `pathTracingSeed` | 0 | Choose a repeatable sequence from 0 to 16,777,215. |
 | `pathTracingDenoise` | true | Filter the display using depth, normals and albedo. The native filter leaves the raw history intact. |
-| `pathTracingOidn` | false | Use Open Image Denoise 2 for the finished frame when denoising is enabled. |
+| `pathTracingOidn` | true | Use Open Image Denoise 2 for the finished frame when denoising is enabled. |
 | `pathTracingGuideGrid` | 1 | Trace a 1×1 to 4×4 grid for surface normals and albedo. A larger grid improves guides at thin edges and adds work when the guides are built. |
 | `pathTracingAdaptiveThreshold` | 0 | Set a relative error target from 0 to 1. Zero traces every pixel through the sample limit. |
 | `pathTracingEnvironmentMis` | false | Sample an explicit HDR environment according to brightness and solid angle. Combine the result with surface sampling using multiple importance sampling (MIS). |
@@ -111,7 +111,46 @@ also accept these fields. Every preset starts with path tracing disabled.
 | `pathTracingTextureBudgetMiB` | 128 | Allow 32 to 2,048 MiB for material maps and projector textures. The device storage buffer range also limits this budget. |
 | `pathTracingRevision` | 0 | Change this integer after editing texture pixels in place or directly changing published mesh arrays. The range is 0 to 16,777,215. |
 
+### Real-time path tracing
+
+The desktop [Rendering examples](../Examples.md#rayrai-examples) use OIDN on every new view.
+For a changing scene, set both sample counts to the same number so each frame
+finishes in one update. The gallery raises the limit one batch at a time when
+a scene is stationary, which keeps OIDN active throughout refinement.
+This example traces four paths per pixel with up to three bounces each.
+
+```cpp
+if (viewer.initializePathTracing()) {
+  auto q = viewer.getRenderQualitySettings();
+  q.pathTracingEnabled = true;
+  q.pathTracingSamples = q.pathTracingMaxSamples = 4;
+  q.pathTracingMaxBounces = 3;
+  q.pathTracingDenoise = q.pathTracingOidn = true;
+  viewer.setPathTracingSettings(q);
+}
+```
+
+Call `initializePathTracing()` with the viewer's GL context current. It checks
+Vulkan ray queries without switching renderers or clearing an existing view.
+If it returns false, the examples keep raster rendering. A missing OIDN runtime
+or an error executing the filter is reported when the first image is filtered.
+A stationary camera can reuse the denoised image while the scene stays unchanged.
+
+The examples limit the internal resolution and scale the result to the window.
+The gallery targets 26 ms per frame at the 95th percentile including denoising. A 60 Hz display
+allows 16.67 ms per frame. Reducing the
+sample count alone may be insufficient because OIDN processes the entire image.
+Use `--benchmark` to measure the current machine and `--native-size --spp=1`
+to test one sample per pixel at the full drawable resolution. See the
+[example settings](./Examples.md#interactive-rendering) for the defaults.
+
 ### Choosing settings for a still
+
+Selecting path tracing enables Open Image Denoise (OIDN) for the final
+frame by default. Progressive previews use the native filter. Set
+`pathTracingOidn = false` to keep the native filter for the final frame,
+or `pathTracingDenoise = false` to disable both filters. Existing scenes
+that explicitly select a filter keep their settings.
 
 For a final image with fine geometry, start with multisampled surface
 guides. Rayrai keeps the centre ray for depth. The guides are computed
@@ -122,16 +161,16 @@ auto q = viewer.getRenderQualitySettings();
 q.pathTracingEnabled = true;
 q.pathTracingSamples = 4;
 q.pathTracingMaxSamples = 96;
-q.pathTracingDenoise = true;
 q.pathTracingGuideGrid = 4;
-q.pathTracingOidn = true;
 viewer.setPathTracingSettings(q);
 ```
 
-The native RaiSim release includes Open Image Denoise 2.5.1 and its
-device plugins with Rayrai. Unpack the full release or use the usual
-RaiSim upgrade script. No additional download, Blender installation or
-OIDN configuration is required. Rayrai selects the device through OIDN.
+Source builds and the next native release bundle Open Image Denoise 2.5.1
+and its device plugins with Rayrai. Rayrai selects the device through OIDN.
+The 2.24.0 SDK predates these controls. On that SDK omit
+`initializePathTracing()`, `pathTracingOidn`, and `pathTracingGuideGrid` and use
+`pathTracingDenoise = true` for the built-in filter on supported Vulkan GPUs.
+The rendering gallery selects raster mode automatically with that SDK.
 Linux ARM64 uses the CPU denoiser. Path tracing still requires a supported
 Vulkan ray-query device and driver.
 
@@ -141,12 +180,10 @@ Linux and macOS and `rayrai/bin/oidn` on Windows. Include the notices
 from `rayrai/share/licenses/rayrai/oidn`. Bundling the denoiser does not
 enable the Vulkan path tracer on macOS.
 
-The native filter handles progressive previews. OIDN runs
-on the completed accumulation or the final exposure sample and caches
+OIDN runs on the completed accumulation or the final exposure sample and caches
 its result. The first use includes device initialization and the filter
 transfers image data through host memory. A missing runtime or device
-error is reported when the filter is requested. Leave `pathTracingOidn`
-off to use the built-in filter throughout.
+error is reported when the filter is requested.
 
 For fast previews, try an adaptive threshold of 0.08. From 32 samples
 onward Rayrai checks the estimated standard error of pixel luminance
@@ -169,7 +206,7 @@ Reproduce this 960 × 540 studio render with the Rayrai benchmark target.
 The last image, `studio-96.png`, includes the final OIDN pass.
 
 ```bash
-./rayrai_path_tracing_benchmark --scene=softbox --paths=16 --frames=6 --seed=0 --oidn --guide-grid=4 --series=studio
+./rayrai_path_tracing_benchmark --scene=softbox --paths=16 --frames=6 --seed=0 --guide-grid=4 --series=studio
 ```
 
 ### Accumulation and cost
@@ -192,8 +229,9 @@ samples visible GGX normals on glossy surfaces. For comparisons, keep the
 seed, bounce limit, total sample count and texture budget fixed. Turn off
 denoising to inspect the unfiltered estimate.
 
-With denoising enabled, a second pass starts at eight accumulated samples.
-On the last update at `pathTracingMaxSamples`, this pass uses a larger
+The native preview filter adds a second pass at eight accumulated samples.
+When `pathTracingOidn` is false and denoising is enabled, the native
+filter also handles the last update at `pathTracingMaxSamples` using a larger
 neighborhood to estimate smooth lighting gradients. It compares nearby
 color patterns at edges and limits smoothing on thin geometry. Allow the
 camera to reach the sample limit before saving a still. The last update
