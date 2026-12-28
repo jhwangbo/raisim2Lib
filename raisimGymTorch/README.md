@@ -32,6 +32,13 @@ detection errors when Clang's OpenMP development files are missing.
 After changing C++ code, rerun the last command with the same `CC` and `CXX`
 settings to rebuild.
 
+### Optional raisimDl CUDA backend
+
+[raisimDl](raisimDl/README.md) is a standalone CMake project for fixed-shape
+GRU and Transformer policies. It registers a PyTorch `torch.compile` backend
+and includes an ANYmal PPO example. Building raisimGymTorch alone leaves this
+backend disabled. The standard MLP runners keep their existing execution path.
+
 ### Train ANYmal
 
 `environment.training_solver_iterations` in each ANYmal `cfg.yaml` caps the
@@ -156,6 +163,14 @@ terrain type (rough, terraces, blocks, stairs, slopes, gaps). Depth rendering ne
 `SensorBatchRenderer`. To build against other RaiSim / rayrai installations
 than `../raisim` and `../rayrai`, set `RAISIMGYM_RAISIM_ROOT` and
 `RAISIMGYM_RAYRAI_ROOT` before `pip install`.
+
+The depth student shares one robot mesh set and one position buffer per immutable
+terrain across worlds. It culls terrain tiles outside each camera’s view and reads
+the images back in a single atlas when they fit. Set
+`environment.depth.terrain_renderer` to `False` in `cfg.yaml` to use rayrai’s
+general batch renderer. It also runs automatically for incompatible terrain grids
+and scenes. The student still receives optical depth in meters through
+`env.render_depth()`. The three example environments use standard PyTorch.
 
 ### Benchmark
 

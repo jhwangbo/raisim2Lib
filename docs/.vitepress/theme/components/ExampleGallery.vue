@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { withBase } from 'vitepress'
 import LazyVideo from './LazyVideo.vue'
+import motorWorkbench from '../../../../rsc/docs/image/motor_workbench.png'
 import { data as gallery } from '../data/examples.data'
 import { exampleCategoryIcons } from '../exampleCategoryIcons'
 import { webExamples } from '../webExamples'
@@ -49,7 +50,8 @@ function tile(path: string) {
   if (!title) throw new Error(`ExampleGallery: sections/examples/${path}.md does not exist`)
   const name = path.slice(path.lastIndexOf('/') + 1)
   const isConsole = path in gallery.console
-  if (!isConsole && !(clips[name] && posters[name])) {
+  const still = path === 'tools/motor_workbench' ? motorWorkbench : undefined
+  if (!isConsole && !still && !(clips[name] && posters[name])) {
     throw new Error(`ExampleGallery: rsc/docs/video/examples/${name}.mp4 or .jpg is missing`)
   }
   return {
@@ -58,6 +60,7 @@ function tile(path: string) {
     title: shortTitle(title),
     fullTitle: title,
     kind: KINDS[path.slice(0, path.indexOf('/'))] ?? 'Example',
+    still,
     clip: isConsole ? undefined : clips[name],
     poster: isConsole ? undefined : posters[name],
     command: isConsole ? gallery.console[path] : undefined,
@@ -120,7 +123,8 @@ onMounted(() => {
       <div v-for="(item, index) in current.tiles" :key="item.path" class="rs-ex-cell" :style="{ '--i': index }">
         <a class="rs-ex-tile" :href="item.link" :title="item.fullTitle">
           <div class="rs-ex-media">
-            <LazyVideo v-if="item.clip" :src="item.clip" :poster="item.poster" :label="item.fullTitle" />
+            <img v-if="item.still" :src="item.still" :alt="item.fullTitle" />
+            <LazyVideo v-else-if="item.clip" :src="item.clip" :poster="item.poster" :label="item.fullTitle" />
             <div v-else class="rs-ex-console" aria-hidden="true">
               <span class="rs-ex-prompt">$</span>
               <span class="rs-ex-command">{{ item.command }}<span class="rs-ex-cursor" /></span>
@@ -298,6 +302,12 @@ onMounted(() => {
   aspect-ratio: 16 / 10;
   overflow: hidden;
   background: #0b0b10;
+}
+
+.rs-ex-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .rs-ex-media :deep(video) {

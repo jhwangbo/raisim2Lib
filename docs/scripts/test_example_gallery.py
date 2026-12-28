@@ -3,8 +3,7 @@
 pages and the clips in rsc/docs/video/examples.
 
 Every example page appears in exactly one gallery category, and a category is
-small enough to show all of its clips at once; every listed example has a page; an example has a clip and a poster unless it is in the "console" map
-(no window); every clip belongs to a listed example; and the recording
+small enough to show all of its clips at once; every listed example has a page; an example has a clip and a poster unless it has a still image or a console command; every clip belongs to a listed example; and the recording
 settings in image_generators/example_clips/clips.json cover exactly the clips.
 
 Run with: python3 -m unittest discover -s docs/scripts
@@ -33,6 +32,7 @@ RECORDING_KEYS = {"kind", "binary", "args", "viewer_args", "start", "seconds", "
 CROP_KEYS = {"trim", "dur", "zoom", "cx", "cy"}
 # Pages under sections/examples that are not examples themselves.
 NOT_EXAMPLES = {"overview"}
+STILLS = {"tools/motor_workbench": DOCS.parent / "rsc/docs/image/motor_workbench.png"}
 # A tile clip is a few seconds of 960x600 video; keep the page light.
 MAX_CLIP_BYTES = 3 * 1024 * 1024
 # The gallery shows one category at a time; Chrome ran out of memory on a page
@@ -91,7 +91,6 @@ class ExampleGalleryTest(unittest.TestCase):
         categories = {category["id"]: category for category in self.gallery["categories"]}
         sources = DOCS.parent / "examples" / "src" / "server" / "deformable"
         expected = {f"server/{source.stem}" for source in sources.glob("*.cpp")}
-        expected.add("rayrai/rayrai_fem_workbench")
         self.assertEqual(set(categories["deformable"]["examples"]), expected)
         self.assertIn("rayrai/rayrai_deformable_terrain", categories["terrain"]["examples"])
 
@@ -103,6 +102,17 @@ class ExampleGalleryTest(unittest.TestCase):
             self.assertIn("rayrai/" + name, tracing["examples"])
             self.assertIn(f"/sections/examples/rayrai/{name}.md", sidebar)
 
+    def test_workbenches_are_in_tools(self):
+        tools = next(c for c in self.gallery["categories"] if c["id"] == "tools")
+        sidebar = SIDEBAR.read_text(encoding="utf-8").split("text: 'Examples',", 1)[1]
+        group = sidebar.split("text: 'Tools',", 1)[1].split("]", 1)[0]
+        for path in ("tools/motor_workbench", "rayrai/rayrai_fem_workbench"):
+            self.assertIn(path, tools["examples"])
+            self.assertIn("/sections/examples/" + path + ".md", group)
+        for path, image in STILLS.items():
+            self.assertIn(path, self.listed)
+            self.assertTrue(image.is_file(), image)
+
     def test_console_examples_are_listed(self):
         self.assertEqual(sorted(set(self.gallery["console"]) - set(self.listed)), [])
 
@@ -113,7 +123,7 @@ class ExampleGalleryTest(unittest.TestCase):
             has_media = (CLIPS / f"{name}.mp4").is_file() and (CLIPS / f"{name}.jpg").is_file()
             if path in self.gallery["console"]:
                 self.assertFalse(has_media, f"{path} is a console example but has a clip")
-            elif not has_media:
+            elif path not in STILLS and not has_media:
                 missing.append(name)
         self.assertEqual(missing, [], "clips or posters missing in rsc/docs/video/examples")
 
@@ -127,7 +137,7 @@ class ExampleGalleryTest(unittest.TestCase):
 
     def test_every_clip_has_recording_settings(self):
         recording = json.loads(RECORDING.read_text(encoding="utf-8"))
-        clips = {path.rsplit("/", 1)[-1] for path in self.listed if path not in self.gallery["console"]}
+        clips = {path.rsplit("/", 1)[-1] for path in self.listed if path not in self.gallery["console"] and path not in STILLS}
         self.assertEqual(sorted(clips - set(recording)), [], "examples missing from clips.json")
         self.assertEqual(sorted(set(recording) - clips), [], "clips.json records examples without a tile")
         for name, spec in recording.items():

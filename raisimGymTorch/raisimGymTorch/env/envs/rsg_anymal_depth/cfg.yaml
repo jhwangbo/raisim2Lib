@@ -57,6 +57,7 @@ environment:
     base_height: 0.52      # base height above the terrain that baseHeight aims for (m)
     initial_cost_scale: 0.2  # every cost starts at this fraction of its weight (1 when evaluating)
   depth:                   # front RealSense camera; images are rendered at 10 Hz by the student
+    terrain_renderer: True  # share depth-only terrain buffers across the student worlds
     width: 64
     height: 48
     horizontal_fov: 1.5    # rad
@@ -116,7 +117,7 @@ teacher:
 
 student:
   num_envs: 256
-  terrain_size: 32.0         # the depth renderer keeps about 110 MB of RAM per distinct 32 m terrain
+  terrain_size: 32.0         # side length in meters for the student's shared terrain meshes
   depth_every_n: 5           # render depth every n control steps (10 Hz at 50 Hz control)
   depth_channels: [16, 32, 32]
   depth_kernels: [5, 4, 3]

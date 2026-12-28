@@ -16,8 +16,7 @@ namespace raisim {
 class World;
 class DepthCamera;
 
-/// Renders the depth cameras of every environment together on the GPU, with rayrai's
-/// SensorBatchRenderer, in an OpenGL context of its own.
+/// Renders the depth cameras of every environment together on the GPU in a dedicated OpenGL context.
 ///
 /// Every camera must have the same resolution. Images are noise-free optical depths in
 /// meters, 0 where nothing was hit, each starting at its top row.
@@ -38,6 +37,10 @@ class DepthRenderer {
   void capture(std::size_t world);
   /// Render every camera and copy the images, camera after camera, into `depth`.
   void render(float* depth, std::size_t size);
+#ifdef RAISIMGYM_TERRAIN_DEPTH
+  /// Only for the depth example's identical robots and immutable terrain pool.
+  bool renderTerrain(float* depth);
+#endif
 
   [[nodiscard]] std::size_t cameraCount() const;
   [[nodiscard]] int width() const;

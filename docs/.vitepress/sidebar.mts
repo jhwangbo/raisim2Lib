@@ -18,6 +18,14 @@ export const docsSidebar: DefaultTheme.SidebarItem[] = [
         items: [
           { text: 'Examples Overview', link: '/sections/examples/overview.md' },
           {
+            text: 'Tools',
+            collapsed: false,
+            items: [
+              { text: 'Motor Workbench', link: '/sections/examples/tools/motor_workbench.md' },
+              { text: 'FEM Workbench', link: '/sections/examples/rayrai/rayrai_fem_workbench.md' },
+            ],
+          },
+          {
             text: 'rayrai',
             collapsed: true,
             items: [
@@ -34,7 +42,6 @@ export const docsSidebar: DefaultTheme.SidebarItem[] = [
               { text: 'Elastic Shear and Recovery', link: '/sections/examples/rayrai/rayrai_contact_shear.md' },
               { text: 'Custom Visuals', link: '/sections/examples/rayrai/rayrai_custom_visuals.md' },
               { text: 'Deformable Terrain', link: '/sections/examples/rayrai/rayrai_deformable_terrain.md' },
-              { text: 'FEM Workbench', link: '/sections/examples/rayrai/rayrai_fem_workbench.md' },
               { text: 'Depth Camera', link: '/sections/examples/rayrai/rayrai_depth_camera.md' },
               { text: 'Domain Randomization', link: '/sections/examples/rayrai/rayrai_domain_randomization.md' },
               { text: 'Floating on Waves', link: '/sections/examples/rayrai/rayrai_fluid_waves.md' },
@@ -269,6 +276,7 @@ export const docsSidebar: DefaultTheme.SidebarItem[] = [
           { text: 'Dynamics and Control', link: '/sections/articulated_system/DynamicsAndControl.md' },
           { text: 'Joint Damping and Friction', link: '/sections/articulated_system/JointDampingAndFriction.md' },
           { text: 'Actuators', link: '/sections/Actuators.md' },
+          { text: 'Motor Workbench', link: '/sections/MotorWorkbench.md' },
           { text: 'Sensors', link: '/sections/Sensors.md' },
           { text: 'Modifying the Model in Code', link: '/sections/articulated_system/ModifyingTheModel.md' },
           { text: 'Joining Objects', link: '/sections/ArticulatedJoins.md' },

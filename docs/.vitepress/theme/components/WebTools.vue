@@ -16,6 +16,13 @@ const tools = [
     description: 'Add objects, adjust their properties and preview the physics. Export your scene as a .rscene file for desktop RaiSim.',
     action: 'Launch scene editor',
   },
+  {
+    name: 'Motor Workbench',
+    link: '/web-examples/example.html?example=motor_workbench',
+    kind: 'Simulate',
+    description: 'Design a motor or open a CAD assembly. Inspect magnetic flux, compare windings and calculate torque and back EMF.',
+    action: 'Open Motor Workbench',
+  },
 ]
 </script>
 
@@ -31,7 +38,7 @@ const tools = [
 </template>
 
 <style scoped>
-.web-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin: 32px 0; }
+.web-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 20px; margin: 32px 0; }
 .web-tool-card { display: flex; flex-direction: column; align-items: flex-start; padding: 28px; border: 1px solid var(--vp-c-divider); border-radius: 12px; background: var(--vp-c-bg-soft); color: var(--vp-c-text-1); text-decoration: none; font-weight: 400; transition: border-color .2s; }
 .web-tool-card:hover { border-color: var(--vp-c-brand-1); color: var(--vp-c-text-1); text-decoration: none; }
 .web-tool-card:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 4px; }

@@ -16,6 +16,9 @@
 #include "raisim/sensors/DepthSensor.hpp"
 #include "rayrai/RayraiWindow.hpp"
 #include "rayrai/SensorBatchRenderer.hpp"
+#ifdef RAISIMGYM_TERRAIN_DEPTH
+#include "TerrainDepth.hpp"
+#endif
 
 namespace raisim {
 
@@ -23,6 +26,10 @@ struct DepthRenderer::Impl {
   SDL_Window* window = nullptr;
   SDL_GLContext context = nullptr;
   std::unique_ptr<raisin::SensorBatchRenderer> renderer;
+#ifdef RAISIMGYM_TERRAIN_DEPTH
+  std::vector<TerrainDepth::View> views;
+  std::unique_ptr<TerrainDepth> terrain;
+#endif
   std::string status = "not started";
 
   ~Impl() {
@@ -30,6 +37,9 @@ struct DepthRenderer::Impl {
     SDL_Window* previousWindow = SDL_GL_GetCurrentWindow();
     SDL_GLContext previousContext = SDL_GL_GetCurrentContext();
     makeCurrent();
+#ifdef RAISIMGYM_TERRAIN_DEPTH
+    terrain.reset();
+#endif
     renderer.reset();
     SDL_GL_DeleteContext(context);
     if (window != nullptr) SDL_DestroyWindow(window);
@@ -62,10 +72,27 @@ void DepthRenderer::addWorld(World& world, const std::vector<DepthCamera*>& came
   if (!impl_->renderer) throw std::logic_error("DepthRenderer::addWorld() before start()");
   impl_->makeCurrent();
   const size_t index = impl_->renderer->addWorld(world);
+#ifdef RAISIMGYM_TERRAIN_DEPTH
+  if (cameras.size() == 1) impl_->views.push_back({&world, cameras.front()});
+#endif
   for (auto* camera : cameras) impl_->renderer->addDepthCamera(index, *camera);
   if (impl_->renderer->depthGroups().size() > 1)
     throw std::invalid_argument("every depth camera must have the same resolution");
 }
+
+#ifdef RAISIMGYM_TERRAIN_DEPTH
+bool DepthRenderer::renderTerrain(float* depth) {
+  if (impl_->views.size() != cameraCount() || !TerrainDepth::supports(impl_->views)) return false;
+  impl_->makeCurrent();
+  if (!impl_->terrain) {
+    auto terrain = std::make_unique<TerrainDepth>();
+    terrain->init(impl_->views, width(), height());
+    impl_->terrain = std::move(terrain);
+  }
+  impl_->terrain->render(impl_->views, depth);
+  return true;
+}
+#endif
 
 void DepthRenderer::capture(std::size_t world) { impl_->renderer->capture(world); }
 

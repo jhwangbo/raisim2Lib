@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { withBase } from 'vitepress'
 
-const props = defineProps<{ tool: 'viewer' | 'editor'; title: string }>()
-const source = withBase(`/web-examples/${props.tool === 'editor' ? 'editor' : 'index'}.html`)
+const props = defineProps<{ tool: 'viewer' | 'editor' | 'motor'; title: string }>()
+const pages = { viewer: 'index.html', editor: 'editor.html', motor: 'example.html?example=motor_workbench' }
+const source = withBase(`/web-examples/${pages[props.tool]}`)
 </script>
 
 <template>

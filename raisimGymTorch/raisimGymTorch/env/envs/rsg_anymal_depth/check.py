@@ -686,6 +686,27 @@ def check_terrain_types(seed):
            f'{clearance:.2f} m is the spawn platform')
 
 
+def check_terrain_renderer(seed):
+    """Compare moving legs, terrain changes and the second atlas column with rayrai."""
+    frames = []
+    for fast in (False, True):
+        env = make_env(88, seed, {'depth/terrain_renderer': fast, 'terrain/types': ['stairs_up', 'gaps'],
+                                  'terrain/min_initial_level': 3, 'terrain/max_initial_level': 3})
+        actions = RandomActions(env.num_envs, seed)
+        images = []
+        for step in range(26):
+            if step == 15:
+                env.reset()
+            if step in (0, 10, 15, 25):
+                images.append(env.render_depth().copy())
+            env.step(actions())
+        frames.append(np.stack(images))
+        env.close()
+        del env
+    report('terrain renderer', np.array_equal(*frames),
+           f'{np.count_nonzero(frames[0] != frames[1])} of {frames[0].size} pixels differ from rayrai')
+
+
 def check_determinism(make, steps, seed):
     runs = []
     for threads in (2, 12):
@@ -790,6 +811,7 @@ check_standing(clean)
 del clean
 
 check_terrain_types(args.seed + 4)
+check_terrain_renderer(args.seed + 5)
 repeat_env = check_determinism(lambda: make_env(32, args.seed + 2, all_levels), 300, args.seed + 2)
 check_normalization(repeat_env)
 check_cost_curriculum(repeat_env, 300)

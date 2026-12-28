@@ -306,6 +306,11 @@ class VectorizedEnvironment {
       if (depth.rows() != num_envs_ ||
           depth.cols() != getDepthCameraCount() * getDepthWidth() * getDepthHeight())
         throw std::invalid_argument("depth must have shape [num_envs, cameras * height * width]");
+#ifdef RAISIMGYM_TERRAIN_DEPTH
+      if (cfg_["depth"]["terrain_renderer"].template As<bool>(false) &&
+          depthRenderer_->renderTerrain(depth.data()))
+        return;
+#endif
 #pragma omp parallel for schedule(static)
       for (int i = 0; i < num_envs_; i++)
         depthRenderer_->capture(size_t(i));
