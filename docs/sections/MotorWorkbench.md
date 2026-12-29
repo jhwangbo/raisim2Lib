@@ -16,7 +16,7 @@ a simplified [RaiSim actuator](./Actuators.md) for robot simulation.
 
 Open the workbench from this page or from [Web tools](./Web.md). A recent
 Chrome or Edge browser with GPU acceleration works best. The first visit
-loads Rayrai, Python, NumPy and SciPy. The same controls, field solver
+loads Rayrai and the WebAssembly build of the C++ workbench. The controls, field solver
 and geometry code run locally on both platforms. The browser opens with
 the magnetic study. Enable **Heat → 3D thermal solve** for a template
 before solving to include temperature.
@@ -35,43 +35,39 @@ and **Motor** returns to the model.
 Choose **Folder** beside **Templates** and select your motor directory.
 Use **CAD** for one STEP or IGES file and **File → Open** for a saved
 JSON project. The browser can read the files in the directory you select.
-**File → Project** downloads your choices. When you reopen a CAD project,
-choose the original geometry again so the workbench can verify it and
-restore your dimensions. Keep the original files. The geometry stays on
-your device.
+**File → Project** downloads the inputs and any assigned CAD cross-section.
+Keep the original files to reassign solids or change the section plane.
+The geometry stays on your device.
 
 ## Launch on desktop
 
-The example lives in `examples/motor_workbench` in raisim2Lib. The browser and
-desktop versions share the Python solvers and the C++ Rayrai interface.
-The source download includes both versions. To use it with an existing SDK,
-extract the archive at the SDK root or set `RAISIM_SDK` to the SDK directory.
+The example lives in `examples/motor_workbench` in raisim2Lib. The native
+executable and the WebAssembly app compile the same C++ solver, geometry
+and Rayrai interface. Extract the source download at the SDK root, or
+configure with `-DRAISIM_SDK=/path/to/raisim2Lib`.
 
-Run these commands from the root containing `examples`, using Python 3.10 or
-newer in a virtual environment.
+Build from the SDK root using CMake 3.18+ and a C++20 compiler. On Linux
+use Clang 20. On macOS and Windows omit the compiler flag. The app needs
+the SDK with Rayrai, SDL2, Eigen and a desktop OpenGL context.
 
 ```sh
-python -m pip install -r examples/motor_workbench/requirements.txt
-python -B -m examples.motor_workbench
+cmake -S examples/motor_workbench -B build-motor -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++-20
+cmake --build build-motor --config Release -j12
+./build-motor/motor_workbench
 ```
 
-The command opens a native Rayrai window. It requires a desktop OpenGL context,
-CMake 3.20+, a C++20 toolchain (Clang 20 on Linux), Python development headers
-and the SDK with Rayrai, SDL2 and bundled nanobind.
+On Windows with SDL2 from vcpkg, configure with
+`-DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake`.
+Multi-configuration generators place the executable in the Release directory.
 The controls use [Uicons by Flaticon](https://www.flaticon.com/uicons).
-The launcher builds the renderer in the user cache. Set `RAISIM_MOTOR_BUILD`
-to use a prebuilt native module from the same Python environment.
+Set `RAISIM_SDK` at runtime if you move the SDK. STEP and IGES import uses
+`raisim_fem_mesher` in the SDK's `raisim/bin` directory. Set
+`RAISIM_FEM_MESHER` to override the executable path.
 
-All data stays local. The window runs the solver in a separate single-threaded
-process when you change the design. You can orbit the last solution while the
-new one runs. **Cancel** discards pending results. The current mesher or
-solver step may finish before cancellation completes.
-
-The 3D thermal study invokes `raisim_fem_mesher` in deterministic mode. Set
-`RAISIM_FEM_MESHER` to the absolute executable path to override discovery.
-The tool checks the SDK's `raisim/bin` directory and then PATH.
-To run only the electromagnetic
-study, clear **Heat → 3D thermal solve** and solve again.
+Analysis runs locally on one thread. **Cancel** discards the pending
+results at a solver progress update. Long individual steps can delay input.
+Desktop solves include heat by default for parametric field designs.
+Clear **Heat → 3D thermal solve** to skip it.
 
 ## Choose a geometry source
 
@@ -187,16 +183,16 @@ controls the taper away from the gap.
 ### Motor-CAD drawing folders
 
 Click **Folder** beside **Templates** and select the export directory.
-The workbench looks for a complete drawing in that directory first,
-then searches up to three subfolder levels for a single motor. If there
-are several drawings, choose the specific motor folder. A directory with
-one STEP or IGES assembly and no complete STL drawing opens the
-[solid assignment view](#step-and-iges).
+Keep all four active STL groups for a motor in one folder. The reader accepts
+a nested drawing folder and ignores unrelated STL files. It rejects duplicate
+roles or groups split across folders. A complete STL drawing takes priority
+over a STEP or IGES file in the same directory. Use **CAD** to open the
+assembly directly.
 
 On desktops without a system folder picker, navigate to the directory
 in the workbench and click **Open selection**. You can also drop the
 directory onto the window or run
-`python -B -m examples.motor_workbench --open "motor drawing"`.
+`./build-motor/motor_workbench --open "motor drawing"`.
 Keep the exported binary STL files in millimetres in the same coordinate
 system, with the shaft along Z. Provide one file for each active region.
 
@@ -210,9 +206,7 @@ system, with the shaft along Z. Provide one file for each active region.
 The reader splits disconnected components at shared vertices and detects
 slots, poles, rotor layout, stack lengths and air gap. Expand
 **Setup → Detected files and dimensions** to see which files supplied
-the four active regions. Where available, it also shows shaft diameter
-and length, mounting plate dimensions, end winding heights and DXF
-entity counts and units. These references stay outside the field solve.
+the four active regions.
 **Solids** lets you review and change
 assignments, center and section plane. Dimensions depend on the
 STL tessellation. The indicated radial clearance is the difference
@@ -223,9 +217,8 @@ Set turns, span, additional wire length at each end, current, bus voltage
 and speed. Choose six-step or sinusoidal commutation. Review **Wire size**
 and **Materials** before **Solve CAD section**. STL files do not specify
 turns, bare wire diameter, material grades or the operating point. These
-start as estimates. Save the project as `motor.json` beside the four
-STLs to restore your settings when you select that folder again.
-The workbench verifies the geometry fingerprint before applying them.
+start as estimates. Save the project with **File → Project** and reopen
+the JSON to restore the cross-section and your settings.
 
 ### Resize a motor after import
 
@@ -236,12 +229,11 @@ the current value with the file measurement.
 
 ![Independent stator and rotor stack lengths in the import preview](../../rsc/docs/image/motor_workbench_dimensions.png)
 
-After a solve or when reopening a project, use **Edit → Shape**. Choose
-**Live preview and solids** to see changes before solving, or **Solve
-design** to update the field, performance and assembly. **Reset to file**
-restores the measured dimensions. Save with **File → Project**. The
-project stores your edits and rebuilds the geometry from the original
-files each time. Keep those files at the saved path.
+After a solve use **Edit → Shape**. During the same import session choose
+**Live preview and solids** to change assignments. **Reset to file** restores
+the measured dimensions. **Solve design** updates the assembly and results.
+Saved projects contain the measured cross-section and your edits. Reimport
+the original solids to choose a new section.
 
 | Dimension | What changes |
 | --- | --- |
@@ -260,7 +252,9 @@ mesh. For profiles without those layers, including buried magnets, use
 the two axial controls. Inspect the section and clearance after large edits.
 
 The 2D magnetic model uses the axial overlap for torque and back EMF.
-For example, centered stacks of 24 and 18 mm have 18 mm of overlap.
+It preserves the separate midplanes of the imported cores. Two centered
+stacks of 24 and 18 mm have 18 mm of overlap. Two 21 mm stacks offset
+by 10 mm have 11 mm of overlap.
 Resistance uses the full stator length and rotor inertia uses the full
 rotor length. The 2D cycle excludes axial fringing. In a template, **Match
 stacks** links the rotor length to the stator length. Editing the rotor
@@ -333,47 +327,34 @@ conductors against the left tooth and the return conductors against the
 right tooth. **Right first** reverses the assignment. **Inner first**
 and **Outer first** start at the radial edges instead.
 
-With both shifts at zero, the first layer follows each slot wall.
-The insulated strand clears the wall by the liner thickness.
-For flat wires, the fit check includes the corners and sloping walls. Subsequent layers build inward. A staggered layer
-starts half a wire pitch along the wall from the previous layer.
-Any unused space remains between the two coil sides.
+The grid follows the slot profile and allows for liner and insulation
+thicknesses. Tangential and radial offsets move the grid in millimetres.
+The preview shows the proposed positions for one slot. A layout that
+fails the grid check may fit with a different arrangement.
 
-A shift along the wall moves both rows. A shift across the slot moves
-the trailing coil side by the specified distance. For example, a positive
-tangential shift in **Left first** moves the left side to the right and
-keeps the right side against the liner.
-Set both shifts to zero to restore contact on both sides. The preview
-sketch shows one slot. The assembly and solver check every assigned slot. A layout that fails the
-grid check may fit with a different arrangement.
-
-The solver uses the bare cross-sectional area of all parallel strands
-to compute resistance, current density and conductor fill. It divides
-current equally among parallel strands. For CAD motors, the planar
-mesh follows the bare conductor boundary with 8, 12 or 16 segments
-at mesh levels 1, 2 or 3. Flat wires retain their four corners. The solver distributes each strand's current over its
-triangles in proportion to area. A 1 nm radial tolerance separates
-touching bare conductors in the mesh. Choose **Assembly → Section →
-Mesh** to inspect the elements. The 3D field grid samples the section
-at cell centers and can miss thin wires. It projects the winding currents
-onto cells within each slot. Template motors use line currents at strand
-centers. Insulation and the liner affect fit. Skin and proximity losses and individual strand temperatures are
-outside the model. Select **Slot fill** to specify a fill
-percentage and distribute current uniformly over the slot.
+The solver uses the bare cross-sectional area of the parallel strands to
+compute resistance, current density and conductor fill. Each strand carries
+an equal fraction of the current. In 2D, strand centers supply line
+currents to the enclosing triangles. The 3D field model assigns each strand to the closest sampled cell in
+its own slot. In fill mode the excitation is spread over the slot area. Thin features can disappear on
+a coarse mesh. For imported sections the grid uses measured profile
+dimensions. Check the actual clearances in CAD, especially with irregular
+pockets. Skin and proximity losses and individual strand temperatures are
+outside the model. Select **Slot fill** to specify a fill percentage and
+distribute current uniformly over the slot.
 
 ### STEP and IGES
 
 Choose **CAD**, drag a local file onto the window or use
-`python -B -m examples.motor_workbench --open motor.step`. The RaiSim
+`./build-motor/motor_workbench --open motor.step`. The RaiSim
 mesher reads STEP, STP, IGES and IGS solids. The assembly view displays
 the native surface tessellation with a requested tolerance of 0.01 mm.
 Imported geometry is never fitted to a template.
 
 1. Align the rotation axis with Z in CAD. Set X and Y to its coordinates
-   in mm and Z to a section through the active stack. Assigning stator
-   iron initializes the section and length from its bounding box.
+   in mm and Z to a section through the active stack.
 2. Select solids in the list. The preview highlights the current part in
-   amber. Hover over a solid to read its ID. **Assign similar solids**
+   teal. **Assign similar solids**
    groups by surface area, axial length and radial location. Inspect the
    assignments and clear this option for individual corrections. To copy
    a role to matching solids later, enable the option and select the same
@@ -386,19 +367,22 @@ Imported geometry is never fitted to a template.
    clear the checkbox for sinusoidal drive, then **Solve CAD section**. Review the
    inferred gap and layout. Use **Wire size**, **Materials** and **Drive**
    to set physical inputs, then solve again.
-5. Save the input project to keep the source path, file digest, assignments
-   and properties. Reimport changed files so old solid IDs cannot silently
-   apply to different parts. **Live preview and solids** reopens the assignments.
+5. Save the input project to keep the assigned cross-section and properties.
+   Reimport changed geometry to update the cross-section.
 
 ![Rayrai CAD assignment preview with 12 winding blocks and 10 magnets](../../rsc/docs/image/motor_workbench_cad.png)
 
 The electromagnetic calculation uses the intersections of the assigned
-solids with the selected plane. Its planar mesh recovers the contour
-segments and fills the remaining space with air. Two circular traces
+solids with the selected plane. The mesh classifies each triangle by its
+centroid. Thin layers can be missed, so check the field as you refine the
+mesh. Two circular traces
 in the radial clearance couple stator and rotor. The model requires a
 concentric radial-flux PM machine with evenly spaced winding blocks and
 alternating radially magnetized poles. The rotor must repeat every pole
-pair. In fill mode the narrowest slot determines wire size. The 2D cycle omits axial skew and end effects. Use the
+pair. The solver orders the slot and magnet contours around the axis.
+Each magnet gets one polarity and each winding block gets one phase pair.
+Fill mode uses the area of the smallest measured slot after resizing.
+The 2D cycle omits axial skew and end effects. Use the
 3D magnetic study to estimate fringing for a constant section. The template thermal study is
 disabled for imported assemblies.
 
@@ -498,14 +482,18 @@ Induction and brushed DC circuit studies do not compute loss from sheet thicknes
    at each speed. The commanded point and duty schedule always use imposed
    current, even if the required voltage exceeds the bus. Check **Results**.
 7. **Sweep** runs evenly spaced parameter values without the thermal solve.
-   Select a row to apply it and solve. Editing the swept parameter keeps
-   the comparison available. Changing another design input clears the
-   previous sweep so that its rows cannot be applied or exported by mistake.
+   Select a row to apply it and solve while keeping the comparison visible.
+   Editing the inputs directly or opening another design clears the old rows.
+   A sheet thickness sweep solves the field once and rescales the eddy loss
+   and efficiency for each gauge.
    In **File**, select **Project** to
    save editable inputs, **Open** to load a project, **Tables** or **Sweep**
    for CSV, **Solution** for JSON, **Screenshot** for PNG or **Actuator**
    for eligible XML. Type a local path. You can also drop a project JSON
-   file onto the window.
+   file onto the window. The current project and solution stay in place if
+   opening a project fails or you cancel the solve. Desktop saves write to
+   a temporary file before replacing an existing file. Use separate names
+   for project inputs, solution JSON and PNG captures.
 
 ![Orthographic assembly view with the projection controls at the bottom center](../../rsc/docs/image/motor_workbench_orthographic.png)
 
@@ -533,9 +521,11 @@ with solved samples. The waveform contains every solved sample.
 The desktop starts most linear machines at mesh level 2. Large machines
 and nonlinear examples start at level 1. Use **Flux density → Display**
 to refine and solve again, change line density or adjust the color range.
-The dark lines follow constant axial potential. The display bridges the
-air gap by interpolating between the two solved traces. The analytical
-gap calculation remains available in the **Air gap** plot.
+The dark lines follow constant axial potential. A section with both the rotor
+and stator visible interpolates between the solved traces across the air
+gap. When an outer mesh edge reaches the middle of the gap, the workbench
+hides this overlay and shows a warning. Refine the mesh or use the
+**Air gap** plot for the analytical result.
 
 Smoothing averages gradients only within each material. Disable it for
 individual element colors. Probes use the element value in both modes.
@@ -568,18 +558,19 @@ Under **Edit → Field**, enable **3D magnetic field**, choose an electrical
 angle and grid level, then solve. Choose **3D field** above the viewport.
 The cutaway shows flux magnitude. **Axial |Bz|** isolates end leakage.
 Enable **Slice** and move the layer slider to inspect the field through
-the stack and surrounding air. The legend clips at the 99th percentile
-of steel magnitude or the axial component in active materials. Probes
-and exported values retain the full range. **3D air gap** plots radial
+the stack and surrounding air. The legend uses the peak magnitude in steel
+or the peak axial component. **3D air gap** plots radial
 and axial RMS flux density against axial position.
 
 The optional magnetostatic study uses one loaded position, at the nearest
-cycle sample. A periodic cylindrical finite-volume system solves a scalar
+cycle sample. The viewport and exported solution show the actual sample
+angle. The grid includes the end planes of both cores and resolves their
+common length separately from each overhang. A periodic cylindrical finite-volume system solves a scalar
 potential for normal flux balance in radius, angle and height. It uses
-the two stack lengths, axial offsets, radial magnetization and winding
+the two stack lengths, radial magnetization and winding
 currents. Axial currents close through idealized end sheets. The air box
 has zero normal flux at the distant boundaries. Grid levels 1–3 refine
-the volume independently from the 2D mesh within a 650,000 cell budget.
+the volume independently from the 2D mesh within a 1,100,000 cell budget.
 The solution includes all three field components, the residual and the
 percentage of steel volume above the knee. Compare grid levels before
 interpreting local peaks.
@@ -589,7 +580,7 @@ Skew, detailed end turns and transient eddy currents are excluded. With
 nonlinear steel enabled, the volume uses the local secant permeability
 from the nonlinear 2D operating point, held fixed along the stack.
 Torque, constants and losses still come from the 2D cycle. The separate
-3D heat study uses the RaiSim tetrahedral mesher.
+3D heat study uses an extruded tetrahedral stator sector.
 
 For batch work, add `--magnetic-3d 45 --nonlinear` to a field project
 or example command. The project keys are `magnetic3D`, `angle3D`,
@@ -677,10 +668,9 @@ The solver checks for repeated sectors in a template's geometry, winding
 sources, rotor excitation and applied phase currents. When they match, it
 solves one sector and rotates the fields and phase linkages into the other
 sectors. Every requested angle contributes to the waveform and loss estimates.
-Imported CAD models keep independent field solutions at every angle. The
-linear solver reuses equivalent air-gap matrices and reconstructs several
-positions together. These optimizations leave the mesh and sample count
-unchanged.
+Imported CAD models use the full cross-section. At each rotor position
+the solver groups the open-circuit and loaded current cases for that angle.
+The mesh and sample count stay unchanged.
 
 Electromagnetic torque comes from the angular derivative of the gap energy.
 Cycle average torque subtracts the sampled open-circuit mean, which is zero
@@ -713,11 +703,10 @@ and structural loads.
 
 ### Thermal study
 
-The native RaiSim mesher tetrahedralizes one extruded stator pitch.
-The surface subdivision limits the radial error of each straight chord to
-5% of the stator build. Material and housing checks account for the chord
-geometry when mapping mesh coordinates back to circular radii.
-Tetrahedron centroids classify slot composite and steel. Both have anisotropic
+The solver extrudes one pitch of the magnetic mesh and divides each
+triangular prism into three tetrahedra. Insulated sector faces are visible
+in the temperature view. The elements inherit the material of their source
+triangles. Slot composite and steel have anisotropic
 conductivity. The slot has 1.5 W/(m·K) transverse conductivity and axial
 conductivity defaulting to 385 times the copper fill fraction. Steel defaults to 24 in-plane
 and 3 axially. The angular faces are insulated by symmetry. The housing
@@ -772,20 +761,14 @@ evolution and torque ripple.
 ## Batch studies and checks
 
 ```sh
-python -B -m examples.motor_workbench --open motor.json
-python -B -m examples.motor_workbench --view field --capture field.png
-python -B -m examples.motor_workbench --section "Pear pocket" --slots 15 --poles 16
-python -B -m examples.motor_workbench --template "Classic shoe" --slots 21 --poles 22 --span 1 --output solution.json
-python -B -m examples.motor_workbench --example "Surface PMSM" --output surface.json
-python -B -m examples.motor_workbench --solve motor.json --no-heat
-python -B -m unittest discover -s examples/motor_workbench/tests -p test_motor_workbench.py
-python -B -m examples.motor_workbench.benchmark --cad
-python -B -m examples.motor_workbench.benchmark --drawing
-python -B -m examples.motor_workbench.benchmark --poles
-python -B -m examples.motor_workbench.benchmark --picker
-python -B -m examples.motor_workbench.benchmark --sections
-python -B -m examples.motor_workbench.benchmark --all
-python -B -m examples.motor_workbench.benchmark --rayrai --repetitions 20
+./build-motor/motor_workbench --open motor.json
+./build-motor/motor_workbench --view field --capture field.png
+./build-motor/motor_workbench --section "Pear pocket" --slots 15 --poles 16
+./build-motor/motor_workbench --template "Classic shoe" --slots 21 --poles 22 --span 1 --output solution.json
+./build-motor/motor_workbench --example "Surface PMSM" --output surface.json
+./build-motor/motor_workbench --solve motor.json --no-heat
+./build-motor/motor_workbench --benchmark 3 --mesh 2 --samples 180
+ctest --test-dir build-motor -C Release -j12 --output-on-failure
 ```
 
 Use `--section` to preview a profile in Rayrai or override the section of

@@ -12,13 +12,14 @@ tap **Chart** to see the plot when it no longer fits below the motor.
 
 ## Run the SDK example
 
-From the raisim2Lib root, install the Python dependencies and open the same
-workbench in a native Rayrai window. The first run compiles the interface.
+Build the C++20 workbench from the raisim2Lib root. On macOS and Windows,
+omit the compiler flag and use your platform compiler.
 See the [desktop prerequisites](../../MotorWorkbench.md#launch-on-desktop).
 
 ```sh
-python -m pip install -r examples/motor_workbench/requirements.txt
-python -B -m examples.motor_workbench
+cmake -S examples/motor_workbench -B build-motor -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++-20
+cmake --build build-motor --config Release -j12
+./build-motor/motor_workbench
 ```
 
 ## Compare windings and torque

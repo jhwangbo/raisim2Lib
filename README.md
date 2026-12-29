@@ -42,11 +42,12 @@ The Windows scripts prepend the installed RaiSim and rayrai `bin` and `lib` dire
 motor geometry, magnetic fields and thermal results. From the SDK root, run
 
 ```sh
-python -m pip install -r examples/motor_workbench/requirements.txt
-python -B -m examples.motor_workbench
+cmake -S examples/motor_workbench -B build-motor -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++-20
+cmake --build build-motor --config Release -j12
+./build-motor/motor_workbench
 ```
 
-The first launch builds the native UI. See the [workbench guide](docs/sections/MotorWorkbench.md)
+On macOS and Windows, omit the compiler flag. See the [workbench guide](docs/sections/MotorWorkbench.md)
 for prerequisites, browser access and batch solves.
 
 ## Build Examples With CMake

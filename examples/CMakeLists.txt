@@ -248,6 +248,7 @@ create_executable(articulated_join src/worlds/articulated_join.cpp)
 target_compile_features(articulated_join PRIVATE cxx_std_20)
 
 # rayrai examples
+add_subdirectory(motor_workbench)
 # Entry points.
 create_rayrai_executable(rayrai_basic_scene src/rayrai/getting_started/rayrai_basic_scene.cpp)
 create_rayrai_executable(rayrai_complete_showcase src/rayrai/getting_started/rayrai_complete_showcase.cpp)

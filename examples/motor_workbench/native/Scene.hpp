@@ -1,50 +1,21 @@
 #pragma once
 
-#ifdef __EMSCRIPTEN__
-#include "../web/Bindings.hpp"
-#else
-#include <nanobind/nanobind.h>
-#include <nanobind/ndarray.h>
-#include <nanobind/stl/string.h>
-#include <nanobind/stl/vector.h>
-#endif
-
-#include <array>
+#include "Session.hpp"
 #include <glm/gtc/matrix_inverse.hpp>
-#include <numeric>
-
 #include "rayrai/example_common.hpp"
-
 namespace motor {
-using Strings = std::vector<std::string>;
-using Samples = std::vector<std::vector<double>>;
-#ifdef __EMSCRIPTEN__
-namespace nb = browser;
-using Array = browser::Array;
-#else
-namespace nb = nanobind;
-inline nb::dict dictionaryItems(nb::dict d) { return d; }
-using Array =
-    nb::ndarray<const float, nb::ndim<2>, nb::c_contig, nb::device::cpu>;
-#endif
-
-inline double number(nb::handle x) { return nb::cast<double>(x); }
-inline std::string text(nb::handle x) { return nb::cast<std::string>(x); }
-inline bool flag(nb::handle x) { return nb::cast<bool>(x); }
-
 struct Surface {
   std::shared_ptr<raisin::Visuals> visual;
   std::shared_ptr<OpenGLMesh> geometry;
   bool unlit = false;
   glm::vec4 tint{1.f};
 
-  void upload(raisin::RayraiWindow& viewer, const char* name, const Array& data,
-              float scale, bool lines, bool scalar, const glm::vec4& color) {
+  void upload(raisin::RayraiWindow& viewer, const char* name, const Array& data, float scale, bool lines,
+              bool scalar, const glm::vec4& color) {
     const size_t count = data.shape(0);
     if (data.shape(1) != (lines ? 3 : 11) || count % (lines ? 2 : 3))
       throw std::runtime_error("Invalid Rayrai motor surface");
-    if (visual &&
-        (geometry->vertices.size() != count || color != tint || unlit != scalar)) {
+    if (visual && (geometry->vertices.size() != count || color != tint || unlit != scalar)) {
       viewer.removeVisualObject(name);
       visual.reset();
       geometry.reset();
@@ -73,9 +44,8 @@ struct Surface {
     std::vector<unsigned> indices(count);
     std::iota(indices.begin(), indices.end(), 0u);
     using Topology = OpenGLMesh::PrimitiveTopology;
-    geometry = std::make_shared<OpenGLMesh>(
-        std::move(fresh), std::move(indices), std::vector<Texture>{}, color,
-        lines ? Topology::Lines : Topology::Triangles);
+    geometry = std::make_shared<OpenGLMesh>(std::move(fresh), std::move(indices), std::vector<Texture>{},
+                                            color, lines ? Topology::Lines : Topology::Triangles);
     auto meshes = std::make_shared<std::vector<std::shared_ptr<OpenGLMesh>>>();
     meshes->push_back(geometry);
     visual = viewer.addVisualCustomMesh(name, meshes, color, false);
@@ -87,24 +57,24 @@ struct Surface {
     mat.doubleSided = true;
     mat.unlit = lines || scalar;
     visual->setMaterialOverride(mat);
-    if (lines)
-      visual->setShadowCastingMode(raisin::Visuals::ShadowCastingMode::Off);
+    if (lines) visual->setShadowCastingMode(raisin::Visuals::ShadowCastingMode::Off);
   }
 };
 
 enum Mode { Assembly, Field, Thermal, Map, Curves, Volume };
 
+struct Scene;
+void buildGeometry(Session& session, Scene& scene, Array& data, Array& edges);
 struct Scene {
   Surface solid, lines;
   Array data;
   Mode mode = Assembly;
-  bool mesh = false, contours = true, section = false, stator = true,
-       rotor = true, coils = true;
+  bool mesh = false, contours = true, section = false, stator = true, rotor = true, coils = true;
   bool dirty = true, fit = true, axial = false, smooth = true;
   bool highlight = false, axialComponent = false, slice = false, trackSlice = false;
   int density = 8, layer = 0;
   float fieldScale = .85f;
-  bool preview = false;
+  bool preview = false, liveWires = false;
   float explode = 0;
   int frame = 0;
   glm::vec3 center{}, shift{};
@@ -112,34 +82,14 @@ struct Scene {
   bool orthographic = false, autoFit = true;
   ImVec2 fittedSize{};
 
-  void update(nb::object session, raisin::RayraiWindow& viewer) {
+  void update(Session& session, raisin::RayraiWindow& viewer) {
     if (!dirty) return;
-    const auto buffers =
-        session.attr(preview ? "preview" : "scene")
-            .attr("buffers")(int(mode), frame, explode, mesh, contours, section,
-                             rotor, stator, coils, smooth, density, fieldScale,
-                             highlight, layer, slice, axialComponent);
-#ifdef __EMSCRIPTEN__
-    data.assign(buffers[0]);
-#else
-    data = nb::cast<Array>(buffers[0]);
-#endif
-    auto solution = session.attr("result");
-    scale =
-        preview
-            ? float(number(session.attr("preview").attr("scale")))
-            : float(1. /
-                    std::max({number(solution["rotor"]["edge"]),
-                              number(solution["stator"]["edge"]),
-                              number(solution["statorStack"]) * .5,
-                              number(solution["rotorStack"]) * .5}));
-    solid.upload(viewer, "machine", data, scale, false, mode == Field || mode == Volume,
-                 glm::vec4(1));
+    Array edges(3);
+    buildGeometry(session, *this, data, edges);
+    solid.upload(viewer, "machine", data, scale, false, mode == Field || mode == Volume, glm::vec4(1));
     const bool contour = !mesh && mode == Field;
-    lines.upload(viewer, "edges", nb::cast<Array>(buffers[1]), scale, true,
-                 false,
-                 contour ? glm::vec4(.025f, .038f, .065f, 1.f)
-                         : glm::vec4(.027f, .037f, .056f, 1.f));
+    lines.upload(viewer, "edges", edges, scale, true, false,
+                 contour ? glm::vec4(.025f, .038f, .065f, 1.f) : glm::vec4(.027f, .037f, .056f, 1.f));
     dirty = false;
     if (!solid.geometry) {
       shift = glm::vec3(0.f);
@@ -155,8 +105,7 @@ struct Scene {
     shift = next - center;
     center = next;
     radius = 0;
-    for (const auto& v : vertices)
-      radius = std::max(radius, glm::distance(v.Position, center));
+    for (const auto& v : vertices) radius = std::max(radius, glm::distance(v.Position, center));
   }
 
   void camera(raisin::Camera& cam, const ExampleApp::Viewport& vp, bool landscape) {
@@ -177,8 +126,8 @@ struct Scene {
       cam.target = center;
       cam.zoom = 36.f;
       autoFit = true;
-      const auto eye = glm::normalize(axial ? glm::vec3(0, -.0001f, 1.f)
-                                            : glm::vec3(.51f, -.82f, 1.25f));
+      const auto eye =
+          glm::normalize(axial ? glm::vec3(0, -.0001f, 1.f) : glm::vec3(.51f, -.82f, 1.25f));
       cam.yaw = glm::degrees(std::atan2(-eye.y, -eye.x));
       cam.pitch = -glm::degrees(std::asin(eye.z));
       if (axial) cam.pitch = -89.99f;
@@ -195,8 +144,8 @@ struct Scene {
       }
       fit = false;
       if (wheel) autoFit = false;
-      viewDistance = std::clamp(viewDistance * std::pow(1.2f, -.66f * wheel),
-                                .02f * radius, 100.f * radius);
+      viewDistance =
+          std::clamp(viewDistance * std::pow(1.2f, -.66f * wheel), .02f * radius, 100.f * radius);
       cam.orthoScale = 2.f * viewDistance * tangent;
       const float offset = orthographic ? std::max(2.f * radius, viewDistance) : viewDistance;
       cam.setCameraFixedDistance(false);
@@ -211,8 +160,7 @@ struct Scene {
       if (ImGui::IsMouseDragging(1)) {
         autoFit = false;
         const auto right = glm::normalize(glm::cross(cam.front, cam.up));
-        cam.target += cam.orthoScale / vp.size.y *
-                      (cam.up * io.MouseDelta.y - right * io.MouseDelta.x);
+        cam.target += cam.orthoScale / vp.size.y * (cam.up * io.MouseDelta.y - right * io.MouseDelta.x);
       }
     }
     cam.update(false);
@@ -231,8 +179,7 @@ struct Scene {
     if (!solid.geometry || !vp.hovered || ImGui::IsAnyMouseDown()) return {};
     const auto inv = glm::inverse(glm::dmat4(viewProjection));
     const auto unproject = [&](double depth) {
-      const auto p = inv * glm::dvec4(2. * vp.x / vp.width - 1.,
-                                      1. - 2. * vp.y / vp.height, depth, 1.);
+      const auto p = inv * glm::dvec4(2. * vp.x / vp.width - 1., 1. - 2. * vp.y / vp.height, depth, 1.);
       return glm::dvec3(p) / p.w;
     };
     const auto nearPoint = unproject(-1.);
@@ -258,27 +205,26 @@ struct Scene {
       best = t;
       hit.point = v[i].Position + u * a + w * b;
       hit.tag = int(data(i, 10));
-      hit.value =
-          (1 - u - w) * data(i, 9) + u * data(i + 1, 9) + w * data(i + 2, 9);
+      hit.value = (1 - u - w) * data(i, 9) + u * data(i + 1, 9) + w * data(i + 2, 9);
     }
     return hit;
   }
 
-  void probe(const Hit& surface, nb::dict result, nb::object session) const {
+  void probe(const Hit& surface, Value& result, Session& session) const {
     const auto& [p, hit, value] = surface;
     if (hit == 7) {
       ImGui::SetTooltip("CAD solid #%d", int(value + .5f));
       return;
     }
     if (hit >= 8 && hit <= 11) {
-      ImGui::SetTooltip("%s strand   /   %.4g mm bare %s",
-                        hit % 2 == 0 ? "Outgoing" : "Return", value, hit < 10 ? "diameter" : "width");
+      ImGui::SetTooltip("%s strand   /   %.4g mm bare %s", hit % 2 == 0 ? "Outgoing" : "Return", value,
+                        hit < 10 ? "diameter" : "width");
       return;
     }
     if (hit < 0 || hit > 6) return;
-    constexpr const char* labels[] = {
-        "Air",          "Electrical steel", "Copper winding", "North magnet",
-        "South magnet", "Field coil",       "Stator"};
+    constexpr const char* labels[] = {"Air",          "Electrical steel", "Copper winding",
+                                      "North magnet", "South magnet",     "Field coil",
+                                      "Stator"};
     if (hit == 1 && result.contains("saturation")) {
       const auto knee = number(result["saturation"]["knee"]);
       if (mode == Volume && axialComponent)
@@ -290,7 +236,7 @@ struct Scene {
     else if (value < 0)
       ImGui::SetTooltip("End winding · schematic");
     else if (hit == 2) {
-      const auto label = text(session.attr("winding_label")(std::atan2(p.y, p.x)));
+      const auto label = text(session.winding_label(std::atan2(p.y, p.x)));
       ImGui::SetTooltip("%s   %.4f T", label.c_str(), value);
     } else
       ImGui::SetTooltip("%s   %.4f T", labels[hit], value);
